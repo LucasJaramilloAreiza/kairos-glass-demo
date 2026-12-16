@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dirección B · Perfil de aluminio · Kairos Glass</title>
+<style>
+@font-face { font-family: 'Barlow Condensed'; src: url(fuentes/barlow-condensed-latin-500-normal.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; src: url(fuentes/barlow-condensed-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; src: url(fuentes/barlow-condensed-latin-700-normal.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url(fuentes/ibm-plex-sans-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url(fuentes/ibm-plex-sans-latin-500-normal.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'IBM Plex Sans'; src: url(fuentes/ibm-plex-sans-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+:root {
+  --hielo: #f3f6f7; --blanco: #ffffff; --aluminio-200: #d5dbe0; --aluminio-500: #5d6973; --grafito: #1b2229;
+  --acento: #1f6f63; --linea: rgb(27 34 41 / .12); --ease: cubic-bezier(.22,1,.36,1);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--hielo); color: var(--grafito); font: 400 1rem/1.6 'IBM Plex Sans', system-ui, sans-serif; }
+.plano { background-image: linear-gradient(var(--linea) 1px, transparent 1px), linear-gradient(90deg, var(--linea) 1px, transparent 1px); background-size: 48px 48px; background-position: -1px -1px; }
+.nav { display: flex; justify-content: space-between; align-items: center; padding: 1rem clamp(1.25rem, 5vw, 4rem); border-bottom: 1px solid var(--grafito); background: var(--hielo); }
+.marca { font: 700 1.5rem/1 'Barlow Condensed', sans-serif; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; color: inherit; }
+.marca span { display: inline-block; width: .55em; height: .55em; margin-right: .4em; border: 2px solid var(--acento); vertical-align: .05em; }
+.nav-cta { font: 600 .82rem/1 'IBM Plex Sans', sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: .8rem 1.1rem; background: var(--grafito); color: var(--hielo); text-decoration: none; }
+.hero { display: grid; gap: 0; grid-template-columns: 1fr; border-bottom: 1px solid var(--grafito); }
+@media (min-width: 960px) { .hero { grid-template-columns: 7fr 5fr; } }
+.hero-txt { padding: clamp(2.5rem, 7vw, 6rem) clamp(1.25rem, 5vw, 4rem); position: relative; }
+.cota { font: 500 .75rem/1 'IBM Plex Sans', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--aluminio-500); display: flex; gap: 1rem; align-items: center; }
+.cota::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--aluminio-500), transparent); max-width: 10rem; }
+h1 { font: 700 clamp(3.2rem, 2rem + 6vw, 7.5rem)/.9 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: -.01em; margin: 1.25rem 0 1.5rem; }
+h1 .ac { color: var(--acento); }
+.lead { max-width: 32rem; color: #3b4650; font-size: 1.1rem; margin: 0 0 2rem; }
+.btn { display: inline-flex; align-items: center; gap: .75rem; padding: 1.05rem 1.5rem; background: var(--acento); color: #fff; font-weight: 600; text-decoration: none; letter-spacing: .02em;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2), 4px 4px 0 var(--grafito); transition: transform .3s var(--ease), box-shadow .3s var(--ease); }
+.btn:hover { transform: translate(-2px, -2px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2), 6px 6px 0 var(--grafito); }
+.specs { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 3rem; border-top: 1px solid var(--grafito); max-width: 34rem; }
+.specs div { padding: 1rem .75rem 0 0; }
+.specs b { display: block; font: 600 2rem/1 'Barlow Condensed', sans-serif; }
+.specs small { font-size: .78rem; color: var(--aluminio-500); text-transform: uppercase; letter-spacing: .08em; }
+.hero-foto { position: relative; min-height: 22rem; border-top: 1px solid var(--grafito); background: linear-gradient(135deg, #e3e8ec, #c9d1d8); display: grid; place-items: center; overflow: hidden; }
+@media (min-width: 960px) { .hero-foto { border-top: 0; border-left: 1px solid var(--grafito); } }
+.hero-foto::before { content: ''; position: absolute; inset: 2rem; border: 10px solid; border-image: linear-gradient(135deg, #f7f9fa, #9aa5af 40%, #eef1f3 60%, #8a959f) 1; }
+.hero-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / .5) 50%, transparent 60%); animation: barrido 6s var(--ease) infinite; }
+.hero-foto span { position: relative; z-index: 1; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--aluminio-500); background: var(--hielo); padding: .4rem .7rem; }
+.lista { padding: clamp(3rem, 8vw, 6rem) clamp(1.25rem, 5vw, 4rem); }
+.lista h2 { font: 700 clamp(2rem, 1.5rem + 2vw, 3.4rem)/1 'Barlow Condensed', sans-serif; text-transform: uppercase; margin: .75rem 0 2rem; }
+.fila { display: grid; grid-template-columns: 3.5rem 1fr; gap: 1rem; padding: 1.25rem 0; border-top: 1px solid var(--grafito); align-items: baseline; }
+@media (min-width: 720px) { .fila { grid-template-columns: 5rem 1fr 1.2fr; } }
+.fila .n { font: 600 .85rem/1 'IBM Plex Sans', monospace; color: var(--acento); }
+.fila h3 { font: 600 1.6rem/1.1 'Barlow Condensed', sans-serif; text-transform: uppercase; margin: 0; }
+.fila p { margin: 0; color: #3b4650; grid-column: 2; }
+@media (min-width: 720px) { .fila p { grid-column: 3; } }
+.wa { position: fixed; right: 1rem; bottom: 1rem; display: flex; align-items: center; gap: .5rem; padding: .85rem 1.1rem; background: var(--grafito); color: var(--hielo); font-weight: 600; font-size: .9rem; text-decoration: none; box-shadow: 4px 4px 0 var(--acento); }
+@keyframes barrido { 0%, 50% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="marca" href="#"><span></span>Kairos Glass</a>
+  <a class="nav-cta" href="#">Cotizar</a>
+</header>
+<section class="hero">
+  <div class="hero-txt plano">
+    <div class="cota">Vidrio templado · Aluminio · Bogotá y la Sabana</div>
+    <h1>Hecho a la <span class="ac">medida</span> de su obra.</h1>
+    <p class="lead">Divisiones de baño, ventanería en aluminio, fachadas y espejos. Visitamos la obra para tomar medidas y le enviamos la propuesta.</p>
+    <a class="btn" href="#">Cotizar por WhatsApp →</a>
+    <div class="specs">
+      <div><b>6</b><small>Servicios</small></div>
+      <div><b>10</b><small>Municipios</small></div>
+      <div><b>4</b><small>Pasos</small></div>
+    </div>
+  </div>
+  <div class="hero-foto"><span>Foto de obra real · pendiente</span></div>
+</section>
+<section class="lista">
+  <div class="cota">01 — Servicios</div>
+  <h2>Lo que fabricamos e instalamos</h2>
+  <div class="fila"><span class="n">01</span><h3>Divisiones de baño</h3><p>Vidrio templado a la medida para duchas y baños.</p></div>
+  <div class="fila"><span class="n">02</span><h3>Ventanería en aluminio</h3><p>Ventanas en perfilería de aluminio para casas y oficinas.</p></div>
+  <div class="fila"><span class="n">03</span><h3>Fachadas e interiores</h3><p>Fachadas, divisiones de oficina y cerramientos.</p></div>
+  <div class="fila"><span class="n">04</span><h3>Espejos</h3><p>Espejos a la medida para baños, gimnasios y comercio.</p></div>
+</section>
+<a class="wa" href="#">WhatsApp</a>
+</body>
+</html>

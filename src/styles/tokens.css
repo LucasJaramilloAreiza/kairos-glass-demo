@@ -1,0 +1,52 @@
+/* Tokens de Kairos Glass · dirección A «luz a través del vidrio» (elegida el 16/12/2026).
+   Paleta PROPUESTA: se ajusta al logo de Kairos cuando llegue.
+   Contraste AA verificado: texto 17,7:1 · aluminio 10,6:1 · acento 11,5:1 · botón 11,5:1. */
+@font-face {
+  font-family: 'Sora';
+  src: url('/fuentes/sora-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fuentes/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  /* Color */
+  --grafito-950: #0c1014;
+  --grafito-900: #12171c;
+  --grafito-800: #1a2128;
+  --grafito-700: #26303a;
+  --aluminio-300: #b9c2cb;
+  --hielo: #f2f7f9;
+  --vidrio: #8fd6c6;
+  --vidrio-rgb: 143 214 198;
+
+  --fondo: var(--grafito-950);
+  --texto: var(--hielo);
+  --texto-suave: var(--aluminio-300);
+  --acento: var(--vidrio);
+  --borde: rgb(214 226 232 / 0.16);
+  --borde-fuerte: rgb(214 226 232 / 0.32);
+
+  /* Tipografía */
+  --f-titulo: 'Sora', system-ui, sans-serif;
+  --f-texto: 'Inter', system-ui, sans-serif;
+  --fs-0: clamp(0.94rem, 0.9rem + 0.18vw, 1.06rem);
+  --fs-1: clamp(1.05rem, 1rem + 0.3vw, 1.25rem);
+  --fs-2: clamp(1.8rem, 1.3rem + 2vw, 3rem);
+  --fs-3: clamp(2.6rem, 1.6rem + 4.6vw, 5.6rem);
+
+  /* Forma */
+  --radio-s: 10px;
+  --radio-m: 16px;
+  --radio-l: 22px;
+  --sombra: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 30px 60px -30px rgb(0 0 0 / 0.7);
+  --margen: clamp(1.25rem, 5vw, 4rem);
+
+  /* Movimiento */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}

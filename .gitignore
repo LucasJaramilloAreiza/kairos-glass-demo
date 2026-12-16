@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vite-react-ssg-temp/
+.env*
+!.env.example
+test-results/
+playwright-report/
+.lighthouseci/
+shots/
+.vercel/

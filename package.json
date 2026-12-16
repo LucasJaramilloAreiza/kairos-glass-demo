@@ -1,0 +1,40 @@
+{
+  "name": "kairos-glass",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "vite-react-ssg dev",
+    "build": "vite-react-ssg build && node scripts/postbuild.mjs",
+    "preview": "vite preview --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "lhci": "npm run build && lhci autorun",
+    "verify": "npm run typecheck && npm run test && npm run build && node scripts/check-prerender.mjs && npm run e2e",
+    "shots": "node scripts/shots.mjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "6.30.6"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@lhci/cli": "0.16.1",
+    "@playwright/test": "1.65.2",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vite-react-ssg": "0.9.3",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "playwright-core": "1.65.2"
+  }
+}

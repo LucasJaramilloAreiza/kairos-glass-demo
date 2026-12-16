@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dirección C · Obra a pantalla completa · Kairos Glass</title>
+<style>
+@font-face { font-family: Fraunces; src: url(fuentes/fraunces-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Inter; src: url(fuentes/inter-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+:root { --noche: #0e1316; --piedra: #e9e6e1; --hielo: #f6f8f8; --gris: #c3cbcf; --acento: #b7e1d6; --ease: cubic-bezier(.22,1,.36,1); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--noche); color: var(--hielo); font: 400 1rem/1.6 Inter, system-ui, sans-serif; }
+.hero { position: relative; min-height: 100svh; display: grid; align-items: end; padding: clamp(1rem, 3vw, 2rem); isolation: isolate; overflow: hidden; }
+.foto { position: absolute; inset: 0; z-index: -2; display: grid; place-items: center;
+  background:
+    linear-gradient(180deg, rgb(14 19 22 / .1) 0%, rgb(14 19 22 / .15) 45%, rgb(14 19 22 / .85) 100%),
+    linear-gradient(90deg, transparent 0 32%, rgb(255 255 255 / .05) 32% 33%, transparent 33% 66%, rgb(255 255 255 / .05) 66% 67%, transparent 67%),
+    radial-gradient(80% 60% at 70% 30%, #5d6f78, #2a353b 60%, #161d21);
+  transform: scale(1.06); animation: acercar 14s var(--ease) both; }
+.foto span { margin-top: -18vh; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: rgb(246 248 248 / .75); border: 1px dashed rgb(246 248 248 / .4); padding: .5rem .8rem; }
+.nav { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 1.25rem clamp(1.25rem, 4vw, 3rem); }
+.marca { font: 500 1.4rem/1 Fraunces, serif; font-variation-settings: 'SOFT' 50; text-decoration: none; color: inherit; letter-spacing: .01em; }
+.marca i { font-style: normal; color: var(--acento); }
+.menu { font-size: .9rem; color: var(--gris); text-decoration: none; border-bottom: 1px solid currentColor; }
+.vidrio { max-width: 44rem; padding: clamp(1.5rem, 4vw, 2.75rem); border-radius: 22px; background: rgb(246 248 248 / .08); border: 1px solid rgb(246 248 248 / .2);
+  backdrop-filter: blur(22px) saturate(1.2); -webkit-backdrop-filter: blur(22px) saturate(1.2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 40px 80px -30px rgb(0 0 0 / .6);
+  position: relative; overflow: hidden; }
+.vidrio::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / .12) 50%, transparent 60%); transform: translateX(-100%); animation: barrido 7s var(--ease) 1.5s infinite; pointer-events: none; }
+h1 { font: 400 clamp(2.5rem, 1.6rem + 4vw, 5rem)/1.02 Fraunces, serif; letter-spacing: -.02em; margin: 0 0 1rem; animation: aparecer 1.2s var(--ease) both; }
+h1 em { font-style: italic; color: var(--acento); }
+.vidrio p { color: #dfe5e7; margin: 0 0 1.75rem; font-size: 1.08rem; max-width: 34rem; }
+.ctas { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.btn { padding: 1rem 1.5rem; border-radius: 999px; background: var(--hielo); color: var(--noche); font-weight: 600; text-decoration: none; }
+.link { color: var(--hielo); text-decoration: none; border-bottom: 1px solid rgb(246 248 248 / .5); padding-bottom: 2px; }
+.tira { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1px; background: rgb(246 248 248 / .12); }
+.tira article { background: var(--noche); padding: 2rem clamp(1.25rem, 3vw, 2rem); }
+.tira .mini { aspect-ratio: 3 / 2; margin-bottom: 1rem; display: grid; place-items: center; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gris); border: 1px dashed rgb(246 248 248 / .25); background: linear-gradient(135deg, #1c252a, #111619); }
+.tira h3 { font: 400 1.5rem/1.15 Fraunces, serif; margin: 0 0 .35rem; }
+.tira p { margin: 0; color: var(--gris); font-size: .95rem; }
+.wa { position: fixed; right: 1rem; bottom: 1rem; padding: .9rem 1.2rem; border-radius: 999px; background: var(--acento); color: var(--noche); font-weight: 600; text-decoration: none; box-shadow: 0 12px 30px -10px rgb(183 225 214 / .6); }
+@keyframes aparecer { from { opacity: 0; filter: blur(12px); transform: translateY(16px); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes barrido { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes acercar { from { transform: scale(1.12); } to { transform: scale(1.02); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+</style>
+</head>
+<body>
+<section class="hero">
+  <div class="foto" aria-hidden="true"><span>Foto de obra real · pendiente</span></div>
+  <header class="nav"><a class="marca" href="#">Kairos <i>Glass</i></a><a class="menu" href="#">Menú</a></header>
+  <div class="vidrio">
+    <h1>Espacios más claros, <em>vidrio a la medida.</em></h1>
+    <p>Vidrio templado y aluminio en Bogotá y la Sabana. Visitamos la obra para tomar medidas y le enviamos la propuesta.</p>
+    <div class="ctas"><a class="btn" href="#">Cotizar por WhatsApp</a><a class="link" href="#">Ver trabajos</a></div>
+  </div>
+</section>
+<section class="tira">
+  <article><div class="mini">Foto de obra real · pendiente</div><h3>Divisiones de baño</h3><p>Vidrio templado a la medida para duchas y baños.</p></article>
+  <article><div class="mini">Foto de obra real · pendiente</div><h3>Ventanería en aluminio</h3><p>Ventanas en perfilería de aluminio.</p></article>
+  <article><div class="mini">Foto de obra real · pendiente</div><h3>Fachadas e interiores</h3><p>Fachadas, divisiones y cerramientos.</p></article>
+  <article><div class="mini">Foto de obra real · pendiente</div><h3>Espejos</h3><p>Espejos a la medida para cada espacio.</p></article>
+</section>
+<a class="wa" href="#">WhatsApp</a>
+</body>
+</html>
