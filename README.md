@@ -2,6 +2,13 @@
 
 Sitio web de Kairos Glass (React + Vite + vite-react-ssg). Las reglas del proyecto están en `CLAUDE.md`.
 
+## Estado (16/12/2026)
+
+Fases 0 a 4 hechas: vista previa lista para el jueves 17/12, demo en https://kairos-glass-vista.vercel.app.
+Faltan los datos de Nicolás (fase 5) y la decisión de hosting (fase 6). PR #1 a #4 apilados: fusionar en orden.
+
+**Para retomar desde otro computador, lea `extras/ESTADO.md`** y pegue `extras/PROMPT-RETOMAR.md` en una sesión nueva de Claude Code.
+
 ## Comandos
 - `npm run dev`: desarrollo
 - `npm run build`: build con HTML prerenderizado en `dist/`
