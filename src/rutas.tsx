@@ -3,6 +3,7 @@ import Layout from './components/Layout';
 import Inicio from './pages/Inicio';
 import Politica from './pages/Politica';
 import NoEncontrada from './pages/NoEncontrada';
+import Admin from './pages/Admin';
 
 export const routes: RouteRecord[] = [
   {
@@ -12,6 +13,7 @@ export const routes: RouteRecord[] = [
     children: [
       { index: true, element: <Inicio /> },
       { path: 'politica-de-datos', element: <Politica /> },
+      { path: 'admin', element: <Admin /> },
       { path: '404', element: <NoEncontrada /> },
       { path: '*', element: <NoEncontrada /> },
     ],

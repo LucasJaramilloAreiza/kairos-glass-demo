@@ -1,24 +1,42 @@
 import { sitio } from '../../content/sitio';
+import { elegirServicio } from '../../lib/seleccion';
+import Foto from '../Foto';
 
 export default function Servicios() {
   return (
     <section className="bloque" id="servicios" aria-labelledby="servicios-titulo">
-      <p className="eti" data-aparecer>Servicios</p>
-      <h2 id="servicios-titulo" data-aparecer>Lo que fabricamos e instalamos</h2>
-      <ul className="tarjetas" data-stagger="90">
+      <div className="bloque-cab">
+        <div>
+          <p className="eti" data-aparecer>Servicios</p>
+          <h2 id="servicios-titulo" data-aparecer>¿Qué quiere cotizar?</h2>
+        </div>
+        <p className="texto-suave bloque-nota" data-aparecer>
+          Elija un servicio y le preparamos el mensaje. Puede adjuntar la foto en WhatsApp.
+        </p>
+      </div>
+      <ul className="tarjetas" data-stagger="70">
         {sitio.servicios.map((s) => (
           <li key={s.id} className="tarjeta foco">
-            <div className="foto-marco">
             {s.foto ? (
-              <img className="foto" src={s.foto} alt={s.titulo} width={800} height={600} loading="lazy" decoding="async" data-parallax="0.05" />
+              <Foto foto={s.foto} sizes="(min-width: 1000px) 31vw, (min-width: 640px) 46vw, 75vw" />
             ) : (
-              <div className="foto foto-pendiente" data-parallax="0.05" role="img" aria-label={`${s.titulo}: foto de obra real pendiente`}>
+              <div className="foto-caja foto-pendiente" role="img" aria-label={`${s.titulo}: foto de obra real pendiente`}>
                 <span aria-hidden="true">Foto de obra real · pendiente</span>
               </div>
             )}
+            <div className="tarjeta-txt">
+              <h3>{s.titulo}</h3>
+              <p>{s.resumen}</p>
+              <a
+                className="enlace-cta"
+                href="#contacto"
+                data-servicio={s.id}
+                onClick={(e) => { e.preventDefault(); elegirServicio(s.id, 'servicios'); }}
+              >
+                {s.cta}
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+              </a>
             </div>
-            <h3>{s.titulo}</h3>
-            <p>{s.resumen}</p>
           </li>
         ))}
       </ul>

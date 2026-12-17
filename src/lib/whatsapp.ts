@@ -1,22 +1,43 @@
-import { numeroWhatsApp } from '../content/sitio';
+import { numeroWhatsApp, servicioPorId, zonaPorId } from '../content/sitio';
 
-export interface DatosContacto {
-  nombre: string;
-  municipio: string;
-  servicio: string;
-  mensaje: string;
+export interface DatosCotizacion {
+  nombre?: string;
+  /** id del catálogo, «otro» o vacío. */
+  servicio?: string;
+  servicioOtro?: string;
+  /** id de zona, «otra» o vacío. */
+  zona?: string;
+  zonaOtra?: string;
+  detalle?: string;
 }
 
-/** Arma el enlace wa.me con el mensaje. No guarda nada en un servidor. */
-export function enlaceWhatsApp(datos?: Partial<DatosContacto>, numero = numeroWhatsApp()): string {
+const limpio = (t?: string) => (t ?? '').replace(/\s+/g, ' ').trim();
+
+/**
+ * Redacta el mensaje de cotización.
+ * Ej.: «Hola, Kairos Glass. Quisiera cotizar una división de baño en Soacha. Tengo una foto…».
+ */
+export function redactarMensaje(d: DatosCotizacion = {}): string {
+  const nombre = limpio(d.nombre);
+  const s = d.servicio && d.servicio !== 'otro' ? servicioPorId(d.servicio) : undefined;
+  const objeto = s ? s.objeto : d.servicio === 'otro' && limpio(d.servicioOtro) ? limpio(d.servicioOtro).toLowerCase() : '';
+  const z = d.zona && d.zona !== 'otra' ? zonaPorId(d.zona) : undefined;
+  const lugar = z ? z.nombre : d.zona === 'otra' ? limpio(d.zonaOtra) : '';
+
+  const partes = [nombre ? `Hola, Kairos Glass. Soy ${nombre}.` : 'Hola, Kairos Glass.'];
+  if (objeto && lugar) partes.push(`Quisiera cotizar ${objeto} en ${lugar}.`);
+  else if (objeto) partes.push(`Quisiera cotizar ${objeto}.`);
+  else if (lugar) partes.push(`Quisiera una cotización para una obra en ${lugar}.`);
+  else partes.push('Quisiera una cotización.');
+  if (d.zona === 'otra' && lugar) partes.push('¿Tienen disponibilidad en esa zona?');
+  const detalle = limpio(d.detalle);
+  if (detalle) partes.push(/[.?!]$/.test(detalle) ? detalle : `${detalle}.`);
+  if (objeto && !/foto/i.test(detalle)) partes.push('¿Les sirve si les envío una foto?');
+  return partes.join(' ');
+}
+
+/** Enlace wa.me. Sin texto, abre el chat vacío. No guarda nada en un servidor. */
+export function enlaceWhatsApp(texto?: string, numero = numeroWhatsApp()): string {
   const base = `https://wa.me/${numero}`;
-  if (!datos) return base;
-  const lineas = [
-    'Hola, Kairos Glass. Quisiera una cotización.',
-    datos.nombre && `Nombre: ${datos.nombre}`,
-    datos.servicio && `Servicio: ${datos.servicio}`,
-    datos.municipio && `Municipio: ${datos.municipio}`,
-    datos.mensaje && `Detalle: ${datos.mensaje}`,
-  ].filter(Boolean);
-  return `${base}?text=${encodeURIComponent(lineas.join('\n'))}`;
+  return texto ? `${base}?text=${encodeURIComponent(texto)}` : base;
 }

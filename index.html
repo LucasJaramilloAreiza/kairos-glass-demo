@@ -11,6 +11,11 @@
         var m = localStorage.getItem('kg-movimiento');
         if (m !== 'full' && m !== 'soft') m = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'soft' : 'full';
         document.documentElement.dataset.movimiento = m;
+        var t = localStorage.getItem('kg-tema');
+        var r = t === 'claro' || t === 'oscuro' ? t : (matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro');
+        document.documentElement.dataset.tema = r;
+        document.documentElement.dataset.temaPref = t === 'claro' || t === 'oscuro' ? t : 'sistema';
+        if (r === 'claro') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f3f6f7');
       } catch (e) {}
     </script>
   </head>

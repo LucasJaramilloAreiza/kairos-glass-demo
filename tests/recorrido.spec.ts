@@ -1,81 +1,151 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { sitio } from '../src/content/sitio';
+
+const ZONAS = sitio.zonas.map((z) => z.nombre);
 
 test.beforeEach(async ({ page }) => {
-  // Captura la URL que abre el formulario, sin salir a wa.me.
+  // Captura cualquier intento de abrir una ventana, sin salir a wa.me.
   await page.addInitScript(() => {
     (window as unknown as { __abierto: string[] }).__abierto = [];
     window.open = ((url: string) => { (window as unknown as { __abierto: string[] }).__abierto.push(String(url)); return null; }) as typeof window.open;
   });
 });
 
-test('la portada tiene las 6 secciones y el botón fijo de WhatsApp', async ({ page }) => {
+test('la portada tiene las secciones, una tarjeta por servicio y las 11 zonas de Nico', async ({ page }) => {
   await page.goto('/');
   for (const id of ['servicios', 'como-trabajamos', 'cobertura', 'contacto']) await expect(page.locator(`#${id}`)).toBeAttached();
-  await expect(page.locator('.tarjeta')).toHaveCount(6);
+  await expect(page.locator('.tarjeta')).toHaveCount(sitio.servicios.length);
+  await expect(page.locator('.tarjeta .enlace-cta')).toHaveCount(sitio.servicios.length);
   await expect(page.locator('.lamina')).toHaveCount(4);
-  await expect(page.getByRole('link', { name: /escribir a kairos glass por whatsapp/i })).toHaveAttribute('href', /^https:\/\/wa\.me\/573000000001/);
+  await expect(page.locator('.municipios a')).toHaveText(ZONAS);
+  await expect(page.locator('.mapa .punto')).toHaveCount(11);
+  await expect(page.locator('#f-zona option')).toHaveText(['Elija una opción', ...ZONAS, 'Otro lugar']);
+  await expect(page.getByText('Madrid')).toHaveCount(0);
 });
 
-test('recorrido con teclado: portada → servicios → contacto → WhatsApp', async ({ page }) => {
+test('primero se cotiza por chat y después se verifica en obra', async ({ page }) => {
   await page.goto('/');
-  const ver = page.getByRole('link', { name: 'Ver servicios' });
-  await ver.focus();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#servicios$/);
+  await expect(page.locator('.lead')).toContainText('Cuando apruebe la propuesta, verificamos las medidas en obra');
+  const pasos = await page.locator('.lamina h3').allTextContents();
+  expect(pasos).toEqual(['Comparta su proyecto', 'Reciba la cotización', 'Verificamos en obra', 'Fabricamos e instalamos']);
+});
 
-  await page.locator('#f-nombre').focus();
-  await page.keyboard.type('Ana Prueba (ficticio)');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('ArrowDown'); // servicio
-  await page.locator('#f-servicio').selectOption('Espejos');
-  await page.locator('#f-municipio').selectOption('Chía');
-  await page.locator('#f-mensaje').fill('Espejo de 1,20 x 0,80 m');
+test('prueba de aceptación: «Cotizar una división» en Soacha muestra el mensaje en pantalla (demo)', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Cotizar una división' }).click();
+  await expect(page.locator('#f-servicio')).toHaveValue('banos');
+  await expect(page.locator('#f-zona')).toBeFocused();
+  await page.locator('#f-zona').selectOption('soacha');
+  await page.locator('#f-detalle').fill('Tengo una foto y el ancho aproximado es 1,20 m');
 
-  // Sin autorización no abre WhatsApp.
-  await page.locator('#f-autorizo').focus();
-  await page.getByRole('button', { name: /abrir whatsapp/i }).click();
+  // Sin autorización no avanza.
+  await page.getByRole('button', { name: /ver mensaje para whatsapp/i }).click();
+  await expect(page.locator('#err-autorizo')).toBeVisible();
+  await expect(page.locator('.dialogo')).not.toBeVisible();
+
+  await page.locator('#f-autorizo').check();
+  await page.getByRole('button', { name: /ver mensaje para whatsapp/i }).click();
+  const burbuja = page.locator('.chat-burbuja');
+  await expect(burbuja).toBeVisible();
+  await expect(burbuja).toContainText('Hola, Kairos Glass. Quisiera cotizar una división de baño en Soacha. Tengo una foto y el ancho aproximado es 1,20 m.');
+  // En la demo nunca se abre el número ficticio.
   expect(await page.evaluate(() => (window as unknown as { __abierto: string[] }).__abierto.length)).toBe(0);
-
-  await page.locator('#f-autorizo').focus();
-  await page.keyboard.press('Space');
-  await page.getByRole('button', { name: /abrir whatsapp/i }).focus();
-  await page.keyboard.press('Enter');
-  const abiertos = await page.evaluate(() => (window as unknown as { __abierto: string[] }).__abierto);
-  expect(abiertos).toHaveLength(1);
-  const texto = new URL(abiertos[0]).searchParams.get('text') ?? '';
-  expect(texto).toContain('Ana Prueba (ficticio)');
-  expect(texto).toContain('Servicio: Espejos');
-  expect(texto).toContain('Municipio: Chía');
+  // No se pide teléfono.
+  await expect(page.locator('input[type="tel"]')).toHaveCount(0);
 });
 
-test('el botón fijo no tapa el CTA del hero', async ({ page }) => {
+test('tocar una zona del mapa abre el formulario con esa zona y conserva el servicio', async ({ page }) => {
   await page.goto('/');
-  const a = await page.locator('.wa-flotante').boundingBox();
-  for (const nombre of ['Cotizar por WhatsApp', 'Ver servicios']) {
-    const b = await page.getByRole('link', { name: nombre }).boundingBox();
-    const cruza = a && b && a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-    expect(cruza, nombre).toBeFalsy();
+  await page.getByRole('link', { name: 'Cotizar ventanas' }).click();
+  await page.locator('.mapa .punto', { hasText: 'Tenjo' }).click();
+  await expect(page.locator('#f-zona')).toHaveValue('tenjo');
+  await expect(page.locator('#f-servicio')).toHaveValue('ventaneria');
+  await expect(page.locator('.burbuja')).toContainText('Quisiera cotizar ventanas de aluminio en Tenjo.');
+});
+
+test('«Otro» exige el detalle', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#f-servicio').selectOption('otro');
+  await page.locator('#f-zona').selectOption('otra');
+  await page.locator('#f-autorizo').check();
+  await page.getByRole('button', { name: /ver mensaje para whatsapp/i }).click();
+  await expect(page.locator('#err-servicioOtro')).toBeVisible();
+  await expect(page.locator('#f-servicio-otro')).toBeFocused();
+  await page.locator('#f-servicio-otro').fill('Puerta de ducha');
+  await page.locator('#f-zona-otra').fill('Facatativá');
+  await page.getByRole('button', { name: /ver mensaje para whatsapp/i }).click();
+  await expect(page.locator('.chat-burbuja')).toContainText('Facatativá. ¿Tienen disponibilidad en esa zona?');
+});
+
+test('menú en celular: abre, Escape cierra y devuelve el foco', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const boton = page.getByRole('button', { name: 'Menú' });
+  await boton.click();
+  await expect(page.locator('#menu-movil')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu-movil')).toBeHidden();
+  await expect(boton).toBeFocused();
+});
+
+test('tema: sigue al sistema y se puede fijar a mano', async ({ browser }) => {
+  const ctx = await browser.newContext({ colorScheme: 'light' });
+  const p = await ctx.newPage();
+  await p.goto('/');
+  await expect(p.locator('html')).toHaveAttribute('data-tema', 'claro');
+  await p.getByRole('radio', { name: 'Tema oscuro' }).click();
+  await expect(p.locator('html')).toHaveAttribute('data-tema', 'oscuro');
+  await p.reload();
+  await expect(p.locator('html')).toHaveAttribute('data-tema', 'oscuro');
+  await p.getByRole('radio', { name: 'Tema del sistema' }).click();
+  await expect(p.locator('html')).toHaveAttribute('data-tema', 'claro');
+  await ctx.close();
+});
+
+test('el botón fijo no compite con el CTA del hero', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('.wa-flotante')).not.toHaveClass(/visible/);
+  await page.locator('#como-trabajamos').scrollIntoViewIfNeeded();
+  await expect(page.locator('.wa-flotante')).toHaveClass(/visible/);
+});
+
+test('el panel /admin recibe los eventos en vivo, sin datos personales', async ({ context }) => {
+  const admin = await context.newPage();
+  await admin.goto('/admin/');
+  const web = await context.newPage();
+  await web.goto('/');
+  await web.getByRole('link', { name: 'Cotizar un espejo' }).click();
+  await web.locator('#f-nombre').fill('Ana (ficticio)');
+  await expect(admin.locator('.feed')).toContainText('Espejos a medida');
+  const guardado = await web.evaluate(() => localStorage.getItem('kg-eventos') ?? '');
+  expect(guardado).not.toContain('Ana');
+});
+
+test('sin problemas serios de accesibilidad, en ambos temas', async ({ browser }) => {
+  for (const colorScheme of ['dark', 'light'] as const) {
+    const ctx = await browser.newContext({ colorScheme });
+    const page = await ctx.newPage();
+    for (const ruta of ['/', '/politica-de-datos/', '/admin/']) {
+      await page.goto(ruta);
+      await page.evaluate(() => document.querySelectorAll('[data-aparecer],[data-stagger]').forEach((e) => e.classList.add('visible')));
+      await page.waitForTimeout(700);
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      const serios = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(serios, `${colorScheme} ${ruta} ` + JSON.stringify(serios.map((v) => [v.id, v.nodes.map((n) => n.target)]))).toEqual([]);
+    }
+    await ctx.close();
   }
 });
 
-test('sin problemas serios de accesibilidad', async ({ page }) => {
-  for (const ruta of ['/', '/politica-de-datos/']) {
-    await page.goto(ruta);
-    await page.evaluate(() => document.querySelectorAll('[data-aparecer],[data-stagger]').forEach((e) => e.classList.add('visible')));
-    await page.waitForTimeout(1200);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    const serios = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-    expect(serios, JSON.stringify(serios.map((v) => [v.id, v.nodes.map((n) => n.target)]))).toEqual([]);
-  }
-});
-
-test('sin JavaScript todo el contenido se ve', async ({ browser }) => {
+test('sin JavaScript todo el contenido se ve y el formulario no envía datos', async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const p = await ctx.newPage();
   await p.goto('/');
   await expect(p.locator('#servicios h2')).toBeVisible();
   await expect(p.locator('.tarjeta').first()).toHaveCSS('opacity', '1');
+  await expect(p.getByRole('button', { name: /whatsapp/i })).toBeDisabled();
   await ctx.close();
 });
 

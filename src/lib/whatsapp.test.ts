@@ -1,15 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { enlaceWhatsApp } from './whatsapp';
+import { enlaceWhatsApp, redactarMensaje } from './whatsapp';
 
 describe('enlaceWhatsApp', () => {
   it('usa el número de prueba mientras no hay número real', () => {
     expect(enlaceWhatsApp()).toBe('https://wa.me/573000000001');
   });
-  it('arma el mensaje con los datos del formulario', () => {
-    const url = new URL(enlaceWhatsApp({ nombre: 'Ana (ficticio)', servicio: 'Espejos', municipio: 'Chía' }));
-    const texto = url.searchParams.get('text') ?? '';
-    expect(texto).toContain('Nombre: Ana (ficticio)');
-    expect(texto).toContain('Servicio: Espejos');
-    expect(texto).toContain('Municipio: Chía');
+  it('codifica el texto', () => {
+    expect(new URL(enlaceWhatsApp('Hola, Kairos')).searchParams.get('text')).toBe('Hola, Kairos');
+  });
+});
+
+describe('redactarMensaje', () => {
+  it('prueba de aceptación: división de baño en Soacha', () => {
+    const t = redactarMensaje({ servicio: 'banos', zona: 'soacha', detalle: 'Tengo una foto y el ancho aproximado es 1,20 m' });
+    expect(t).toContain('Hola, Kairos Glass. Quisiera cotizar una división de baño en Soacha.');
+    expect(t).toContain('Tengo una foto y el ancho aproximado es 1,20 m.');
+  });
+  it('incluye el nombre si lo dan', () => {
+    expect(redactarMensaje({ nombre: 'Ana (ficticio)', servicio: 'espejos', zona: 'chia' }))
+      .toMatch(/^Hola, Kairos Glass\. Soy Ana \(ficticio\)\. Quisiera cotizar un espejo a medida en Chía\./);
+  });
+  it('fuera de zona pregunta por disponibilidad', () => {
+    expect(redactarMensaje({ servicio: 'otro', servicioOtro: 'Puerta de ducha', zona: 'otra', zonaOtra: 'Facatativá' }))
+      .toContain('Quisiera cotizar puerta de ducha en Facatativá. ¿Tienen disponibilidad en esa zona?');
+  });
+  it('sin datos arma un saludo simple', () => {
+    expect(redactarMensaje()).toBe('Hola, Kairos Glass. Quisiera una cotización.');
   });
 });

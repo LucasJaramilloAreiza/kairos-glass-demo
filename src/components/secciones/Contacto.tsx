@@ -1,80 +1,188 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { mostrar, sitio } from '../../content/sitio';
-import { enlaceWhatsApp } from '../../lib/whatsapp';
+import { esDemo, mostrar, servicioPorId, sitio } from '../../content/sitio';
+import { registrar } from '../../lib/medicion';
+import { abrirWhatsApp, actualizar, useSeleccion } from '../../lib/seleccion';
+import { enlaceWhatsApp, redactarMensaje } from '../../lib/whatsapp';
+
+type Error = 'servicio' | 'servicioOtro' | 'zona' | 'zonaOtra' | 'autorizo';
+
+const MENSAJES: Record<Error, string> = {
+  servicio: 'Elija el servicio que quiere cotizar.',
+  servicioOtro: 'Cuéntenos qué servicio necesita.',
+  zona: 'Elija el municipio de la obra.',
+  zonaOtra: 'Escriba el municipio o barrio de la obra.',
+  autorizo: 'Para continuar, autorice el tratamiento de sus datos.',
+};
 
 /** Formulario que arma el mensaje y abre WhatsApp. No guarda datos en ningún servidor. */
 export default function Contacto() {
-  const [error, setError] = useState('');
+  const { servicio, zona } = useSeleccion();
+  const [servicioOtro, setServicioOtro] = useState('');
+  const [zonaOtra, setZonaOtra] = useState('');
+  const [nombre, setNombre] = useState('');
+  const [detalle, setDetalle] = useState('');
+  const [autorizo, setAutorizo] = useState(false);
+  const [errores, setErrores] = useState<Error[]>([]);
+  const [listo, setListo] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  const empezado = useRef(false);
+  const campos = useRef(new Set<string>());
+  const seccion = useRef<HTMLElement>(null);
 
-  const enviar = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    if (!f.get('autorizo')) {
-      setError('Para continuar, autorice el tratamiento de sus datos.');
+  useEffect(() => { setListo(true); }, []);
+
+  // «Cotizar una división» o una zona del mapa: mostrar el formulario y enfocar lo que falta.
+  useEffect(() => {
+    const ir = () => {
+      seccion.current?.scrollIntoView({ behavior: document.documentElement.dataset.movimiento === 'soft' ? 'auto' : 'smooth', block: 'start' });
+      requestAnimationFrame(() => {
+        const s = (document.getElementById('f-servicio') as HTMLSelectElement | null);
+        const z = (document.getElementById('f-zona') as HTMLSelectElement | null);
+        const destino = !s?.value ? s : !z?.value ? z : document.getElementById('f-detalle');
+        (destino as HTMLElement | null)?.focus({ preventScroll: true });
+      });
+    };
+    addEventListener('kg-ir-formulario', ir);
+    return () => removeEventListener('kg-ir-formulario', ir);
+  }, []);
+
+  const datos = { nombre, servicio, servicioOtro, zona, zonaOtra, detalle };
+  const texto = redactarMensaje(datos);
+  const ayuda = servicioPorId(servicio)?.ayuda ?? 'Medidas aproximadas, tipo de vidrio, fecha deseada…';
+
+  const empezar = (campo: string) => {
+    if (!empezado.current) { empezado.current = true; registrar('quote_start', { service_id: servicio || 'sin_elegir' }); }
+    if (!campos.current.has(campo)) { campos.current.add(campo); registrar('campo', { id: campo }); }
+  };
+  const quitarError = (e: Error) => setErrores((l) => l.filter((x) => x !== e));
+  const invalido = (e: Error) => errores.includes(e);
+
+  const enviar = (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const faltan: Error[] = [];
+    if (!servicio) faltan.push('servicio');
+    if (servicio === 'otro' && !servicioOtro.trim()) faltan.push('servicioOtro');
+    if (!zona) faltan.push('zona');
+    if (zona === 'otra' && !zonaOtra.trim()) faltan.push('zonaOtra');
+    if (!autorizo) faltan.push('autorizo');
+    setErrores(faltan);
+    if (faltan.length) {
+      registrar('quote_error', { motivo: faltan[0] });
+      const id = { servicio: 'f-servicio', servicioOtro: 'f-servicio-otro', zona: 'f-zona', zonaOtra: 'f-zona-otra', autorizo: 'f-autorizo' }[faltan[0]];
+      document.getElementById(id)?.focus();
       return;
     }
-    setError('');
-    const url = enlaceWhatsApp({
-      nombre: String(f.get('nombre') ?? '').trim(),
-      servicio: String(f.get('servicio') ?? ''),
-      municipio: String(f.get('municipio') ?? ''),
-      mensaje: String(f.get('mensaje') ?? '').trim(),
-    });
-    window.open(url, '_blank', 'noopener');
+    abrirWhatsApp(texto, enlaceWhatsApp(texto), { placement: 'formulario', service_id: servicio, zone: zona });
+    empezado.current = false;
   };
 
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2200);
+      registrar('copiar_mensaje', { placement: 'formulario' });
+    } catch { /* sin permiso de portapapeles */ }
+  };
+
+  const desc = (e: Error) => (invalido(e) ? `err-${e}` : undefined);
+
   return (
-    <section className="bloque contacto" id="contacto" aria-labelledby="contacto-titulo">
+    <section ref={seccion} className="bloque contacto" id="contacto" aria-labelledby="contacto-titulo">
       <div className="contacto-txt">
-        <p className="eti" data-aparecer>Contacto</p>
+        <p className="eti" data-aparecer>Cotización</p>
         <h2 id="contacto-titulo" data-aparecer>Cuéntenos su proyecto</h2>
         <p className="texto-suave" data-aparecer>
-          Llene el formulario y se abrirá WhatsApp con su mensaje listo para enviar.
+          Al abrir WhatsApp podrá revisar el mensaje y adjuntar una foto antes de enviarlo. Si aún no conoce las medidas,
+          empiece con el servicio y el municipio.
         </p>
+        <div className="burbuja-caja" data-aparecer aria-live="polite">
+          <p className="burbuja-eti">Mensaje preparado</p>
+          <p className="burbuja">{texto}</p>
+        </div>
         <dl className="datos" data-aparecer>
           <div><dt>WhatsApp</dt><dd>{mostrar(sitio.contacto.whatsapp)}</dd></div>
           <div><dt>Correo</dt><dd>{mostrar(sitio.contacto.correo)}</dd></div>
           <div><dt>Horario</dt><dd>{mostrar(sitio.contacto.horario)}</dd></div>
         </dl>
       </div>
-      <form className="formulario panel-vidrio" onSubmit={enviar} noValidate={false} data-aparecer>
+
+      <form className="formulario panel-vidrio" onSubmit={enviar} noValidate data-aparecer>
         <div className="campo">
-          <label htmlFor="f-nombre">Nombre</label>
-          <input id="f-nombre" name="nombre" autoComplete="name" required />
+          <label htmlFor="f-servicio">Servicio</label>
+          <select
+            id="f-servicio" value={servicio} aria-invalid={invalido('servicio') || undefined} aria-describedby={desc('servicio')}
+            onFocus={() => empezar('servicio')}
+            onChange={(e) => { actualizar({ servicio: e.target.value }); quitarError('servicio'); registrar('select_service', { service_id: e.target.value, placement: 'formulario' }); }}
+          >
+            <option value="" disabled>Elija una opción</option>
+            {sitio.servicios.map((s) => <option key={s.id} value={s.id}>{s.titulo}</option>)}
+            <option value="otro">Otro</option>
+          </select>
+          {invalido('servicio') && <p id="err-servicio" className="error">{MENSAJES.servicio}</p>}
         </div>
-        <div className="campo-doble">
+        {servicio === 'otro' && (
           <div className="campo">
-            <label htmlFor="f-servicio">Servicio</label>
-            <select id="f-servicio" name="servicio" required defaultValue="">
-              <option value="" disabled>Elija una opción</option>
-              {sitio.servicios.map((s) => <option key={s.id}>{s.titulo}</option>)}
-              <option>Otro</option>
-            </select>
+            <label htmlFor="f-servicio-otro">¿Qué servicio necesita?</label>
+            <input id="f-servicio-otro" value={servicioOtro} maxLength={60} aria-invalid={invalido('servicioOtro') || undefined} aria-describedby={desc('servicioOtro')}
+              onFocus={() => empezar('servicio_otro')} onChange={(e) => { setServicioOtro(e.target.value); quitarError('servicioOtro'); }} />
+            {invalido('servicioOtro') && <p id="err-servicioOtro" className="error">{MENSAJES.servicioOtro}</p>}
           </div>
+        )}
+        <div className="campo">
+          <label htmlFor="f-zona">Municipio de la obra</label>
+          <select
+            id="f-zona" value={zona} aria-invalid={invalido('zona') || undefined} aria-describedby={desc('zona')}
+            onFocus={() => empezar('zona')}
+            onChange={(e) => { actualizar({ zona: e.target.value }); quitarError('zona'); registrar('select_zone', { zone: e.target.value, placement: 'formulario' }); }}
+          >
+            <option value="" disabled>Elija una opción</option>
+            {sitio.zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre}</option>)}
+            <option value="otra">Otro lugar</option>
+          </select>
+          {invalido('zona') && <p id="err-zona" className="error">{MENSAJES.zona}</p>}
+        </div>
+        {zona === 'otra' && (
           <div className="campo">
-            <label htmlFor="f-municipio">Municipio</label>
-            <select id="f-municipio" name="municipio" required defaultValue="">
-              <option value="" disabled>Elija una opción</option>
-              {sitio.municipios.map((m) => <option key={m.nombre}>{m.nombre}</option>)}
-              <option>Otro</option>
-            </select>
+            <label htmlFor="f-zona-otra">¿Dónde queda la obra?</label>
+            <input id="f-zona-otra" value={zonaOtra} maxLength={60} aria-invalid={invalido('zonaOtra') || undefined} aria-describedby={`nota-zona ${desc('zonaOtra') ?? ''}`.trim()}
+              onFocus={() => empezar('zona_otra')} onChange={(e) => { setZonaOtra(e.target.value); quitarError('zonaOtra'); }} />
+            <p id="nota-zona" className="nota">Revisamos la disponibilidad antes de confirmar.</p>
+            {invalido('zonaOtra') && <p id="err-zonaOtra" className="error">{MENSAJES.zonaOtra}</p>}
           </div>
+        )}
+        <div className="campo">
+          <label htmlFor="f-nombre">Nombre <span className="opcional">(opcional)</span></label>
+          <input id="f-nombre" value={nombre} maxLength={60} autoComplete="given-name" onFocus={() => empezar('nombre')} onChange={(e) => setNombre(e.target.value)} />
         </div>
         <div className="campo">
-          <label htmlFor="f-mensaje">¿Qué necesita? <span className="opcional">(opcional)</span></label>
-          <textarea id="f-mensaje" name="mensaje" rows={4} placeholder="Medidas aproximadas, tipo de vidrio, fecha deseada…" />
+          <label htmlFor="f-detalle">Detalles <span className="opcional">(opcional)</span></label>
+          <textarea id="f-detalle" rows={3} maxLength={400} value={detalle} placeholder={ayuda} onFocus={() => empezar('detalle')} onChange={(e) => setDetalle(e.target.value)} />
         </div>
         <p className="aviso">
           Kairos Glass usará estos datos solo para responder su solicitud por WhatsApp, según la{' '}
           <Link to="/politica-de-datos">política de tratamiento de datos</Link>. Este formulario no guarda información.
         </p>
         <div className="casilla">
-          <input id="f-autorizo" name="autorizo" type="checkbox" required aria-describedby={error ? 'f-error' : undefined} />
-          <label htmlFor="f-autorizo">Autorizo el tratamiento de mis datos personales (Ley 1581 de 2012).</label>
+          <input id="f-autorizo" type="checkbox" checked={autorizo} aria-invalid={invalido('autorizo') || undefined} aria-describedby={desc('autorizo')}
+            onFocus={() => empezar('autorizo')} onChange={(e) => { setAutorizo(e.target.checked); quitarError('autorizo'); }} />
+          <label htmlFor="f-autorizo">Autorizo el tratamiento de mis datos para responder esta solicitud (Ley 1581 de 2012).</label>
         </div>
-        {error && <p id="f-error" className="error" role="alert">{error}</p>}
-        <button className="btn btn-p" type="submit">Abrir WhatsApp con mi mensaje</button>
+        {invalido('autorizo') && <p id="err-autorizo" className="error" role="alert">{MENSAJES.autorizo}</p>}
+        <div className="acciones">
+          <button className="btn btn-p" type="submit" disabled={!listo}>
+            {esDemo() ? 'Ver mensaje para WhatsApp' : 'Continuar en WhatsApp'}
+          </button>
+          <button className="btn btn-t" type="button" onClick={copiar} disabled={!listo}>
+            {copiado ? 'Mensaje copiado' : 'Copiar mensaje'}
+          </button>
+        </div>
+        <noscript>
+          <p className="aviso">
+            Sin JavaScript, escríbanos directamente: <a href={enlaceWhatsApp()}>abrir WhatsApp</a>.
+          </p>
+        </noscript>
       </form>
     </section>
   );

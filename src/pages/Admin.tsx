@@ -1,0 +1,271 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Head } from 'vite-react-ssg';
+import { Link } from 'react-router-dom';
+import { sitio } from '../content/sitio';
+import { borrarEventos, escucharEventos, leerEventos, remoto, type Evento } from '../lib/medicion';
+import SelectorTema from '../components/SelectorTema';
+
+/**
+ * Panel de interacciones para la demostración. Lee los eventos anónimos en vivo:
+ * - local: desde otra pestaña de este navegador (BroadcastChannel + localStorage);
+ * - remoto (demo de Vercel con VITE_PANEL_REMOTO=1): desde /api/eventos, cualquier dispositivo.
+ * Un clic solo indica intención: las conversaciones, cotizaciones y pedidos los confirma el taller.
+ */
+
+const ETIQUETA: Record<string, string> = {
+  visita: 'Visita', seccion: 'Vio sección', scroll: 'Bajó', select_service: 'Eligió servicio', select_zone: 'Eligió zona',
+  quote_start: 'Empezó cotización', campo: 'Tocó campo', quote_error: 'Error en formulario', whatsapp_click: 'Clic a WhatsApp',
+  copiar_mensaje: 'Copió el mensaje', tema: 'Cambió el tema', movimiento: 'Cambió animaciones', menu: 'Abrió el menú',
+};
+const LUGAR: Record<string, string> = { portada: 'Portada', servicios: 'Tarjeta de servicio', fijo: 'Botón fijo', formulario: 'Formulario', cobertura: 'Lista de zonas', mapa: 'Mapa', dialogo: 'Ventana del mensaje', cierre: 'Banda final' };
+const SECCION: Record<string, string> = { servicios: 'Servicios', 'como-trabajamos': 'Proceso', cobertura: 'Cobertura', contacto: 'Cotización' };
+const DISPOSITIVO: Record<string, string> = { movil: 'Celular', tablet: 'Tablet', escritorio: 'Escritorio' };
+const ERROR: Record<string, string> = { servicio: 'Sin servicio', servicioOtro: 'Falta «otro» servicio', zona: 'Sin municipio', zonaOtra: 'Falta «otro» lugar', autorizo: 'Sin autorización' };
+
+const nombreServicio = (id: string) => sitio.servicios.find((s) => s.id === id)?.titulo ?? (id === 'otro' ? 'Otro' : id === 'sin_elegir' ? 'Sin elegir' : id);
+const nombreZona = (id: string) => sitio.zonas.find((z) => z.id === id)?.nombre ?? (id === 'otra' ? 'Otro lugar' : id === 'sin_elegir' ? 'Sin elegir' : id);
+
+type Periodo = 'hora' | 'hoy' | 'todo';
+
+function contar<T extends string>(lista: T[]) {
+  const m = new Map<T, number>();
+  for (const x of lista) m.set(x, (m.get(x) ?? 0) + 1);
+  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function describir(ev: Evento): string {
+  const p = ev.p;
+  switch (ev.e) {
+    case 'select_service': return `${nombreServicio(String(p.service_id))} · ${LUGAR[String(p.placement)] ?? p.placement}`;
+    case 'select_zone': return `${nombreZona(String(p.zone))} · ${LUGAR[String(p.placement)] ?? p.placement}`;
+    case 'whatsapp_click': return [LUGAR[String(p.placement)] ?? p.placement, p.service_id && p.service_id !== 'sin_elegir' ? nombreServicio(String(p.service_id)) : '', p.zone && p.zone !== 'sin_elegir' ? nombreZona(String(p.zone)) : ''].filter(Boolean).join(' · ');
+    case 'seccion': return SECCION[String(p.id)] ?? String(p.id);
+    case 'scroll': return `${p.pct} % de la página`;
+    case 'quote_error': return ERROR[String(p.motivo)] ?? String(p.motivo);
+    case 'campo': return String(p.id);
+    case 'tema': return String(p.valor);
+    case 'movimiento': return p.valor === 'soft' ? 'Reducidas' : 'Activas';
+    case 'quote_start': return p.service_id && p.service_id !== 'sin_elegir' ? nombreServicio(String(p.service_id)) : '';
+    default: return '';
+  }
+}
+
+const hora = (t: number) => new Date(t).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+
+export default function Admin() {
+  const [eventos, setEventos] = useState<Evento[]>([]);
+  const [periodo, setPeriodo] = useState<Periodo>('hoy');
+  const [estado, setEstado] = useState<'conectando' | 'vivo' | 'error' | 'clave'>('conectando');
+  const [clave, setClave] = useState('');
+  const [nuevo, setNuevo] = useState(0);
+  const ultimo = useRef(0);
+
+  // Fuente local: siempre activa (otra pestaña de este navegador).
+  useEffect(() => {
+    if (remoto) return;
+    setEventos(leerEventos());
+    setEstado('vivo');
+    const fin = escucharEventos((ev) => { setEventos((l) => [...l, ev].slice(-2000)); setNuevo(Date.now()); });
+    const alStorage = (e: StorageEvent) => { if (e.key === 'kg-eventos') setEventos(leerEventos()); };
+    addEventListener('storage', alStorage);
+    return () => { fin(); removeEventListener('storage', alStorage); };
+  }, []);
+
+  // Fuente remota: consulta /api/eventos cada 2 s (demo de Vercel).
+  useEffect(() => {
+    if (!remoto) return;
+    try { setClave(sessionStorage.getItem('kg-clave') ?? ''); } catch { /* nada */ }
+    let vivo = true;
+    const traer = async () => {
+      try {
+        const r = await fetch(`/api/eventos?desde=${ultimo.current}`, { headers: { 'x-clave': sessionStorage.getItem('kg-clave') ?? '' }, cache: 'no-store' });
+        if (r.status === 401) { setEstado('clave'); return; }
+        const j = await r.json() as { ok: boolean; eventos?: Evento[] };
+        if (!j.ok || !j.eventos) { setEstado('error'); return; }
+        setEstado('vivo');
+        if (j.eventos.length) {
+          ultimo.current = j.eventos[j.eventos.length - 1].t;
+          setEventos((l) => [...l, ...j.eventos!].slice(-3000));
+          setNuevo(Date.now());
+        }
+      } catch { setEstado('error'); }
+    };
+    traer();
+    const id = setInterval(() => { if (vivo && document.visibilityState === 'visible') traer(); }, 2000);
+    return () => { vivo = false; clearInterval(id); };
+  }, []);
+
+  const filtrados = useMemo(() => {
+    const ahora = Date.now();
+    const inicioHoy = new Date(); inicioHoy.setHours(0, 0, 0, 0);
+    const desde = periodo === 'hora' ? ahora - 3600_000 : periodo === 'hoy' ? inicioHoy.getTime() : 0;
+    return eventos.filter((e) => e.t >= desde);
+  }, [eventos, periodo, nuevo]);
+
+  const m = useMemo(() => {
+    const sesiones = new Set(filtrados.map((e) => e.s));
+    const conEvento = (n: string, f: (e: Evento) => boolean = () => true) => new Set(filtrados.filter((e) => e.e === n && f(e)).map((e) => e.s));
+    const vieronServicios = conEvento('seccion', (e) => e.p.id === 'servicios');
+    const eligieron = conEvento('select_service');
+    const empezaron = conEvento('quote_start');
+    const whatsapp = conEvento('whatsapp_click');
+    const clics = filtrados.filter((e) => e.e === 'whatsapp_click');
+    const disp = new Map<string, string>();
+    filtrados.forEach((e) => disp.set(e.s, e.d));
+    return {
+      sesiones: sesiones.size,
+      clics: clics.length,
+      conversion: sesiones.size ? Math.round((whatsapp.size / sesiones.size) * 100) : 0,
+      embudo: [
+        { t: 'Visitas', n: sesiones.size },
+        { t: 'Vieron servicios', n: vieronServicios.size },
+        { t: 'Eligieron un servicio', n: eligieron.size },
+        { t: 'Empezaron la cotización', n: empezaron.size },
+        { t: 'Abrieron WhatsApp', n: whatsapp.size },
+      ],
+      servicios: contar(filtrados.filter((e) => e.e === 'select_service').map((e) => String(e.p.service_id))),
+      zonas: contar(filtrados.filter((e) => e.e === 'select_zone' || (e.e === 'whatsapp_click' && e.p.zone && e.p.zone !== 'sin_elegir')).map((e) => String(e.p.zone))),
+      lugares: contar(clics.map((e) => String(e.p.placement))),
+      dispositivos: contar([...disp.values()]),
+      secciones: contar(filtrados.filter((e) => e.e === 'seccion').map((e) => String(e.p.id))),
+      scroll: contar(filtrados.filter((e) => e.e === 'scroll').map((e) => String(e.p.pct))).sort((a, b) => Number(a[0]) - Number(b[0])),
+      errores: contar(filtrados.filter((e) => e.e === 'quote_error').map((e) => String(e.p.motivo))),
+      temas: contar(filtrados.filter((e) => e.e === 'tema').map((e) => String(e.p.valor))),
+      feed: [...filtrados].reverse().filter((e) => e.e !== 'campo').slice(0, 40),
+    };
+  }, [filtrados]);
+
+  const borrar = async () => {
+    if (!confirm('¿Borrar los eventos de prueba de este panel?')) return;
+    if (remoto) await fetch('/api/eventos', { method: 'DELETE', headers: { 'x-clave': clave } });
+    borrarEventos();
+    setEventos([]);
+    ultimo.current = Date.now();
+  };
+
+  const guardarClave = (e: FormEvent) => {
+    e.preventDefault();
+    sessionStorage.setItem('kg-clave', clave);
+    setEstado('conectando');
+    location.reload();
+  };
+
+  const max = Math.max(1, m.embudo[0].n);
+
+  return (
+    <div className="admin">
+      <Head>
+        <title>Panel de interacciones · Kairos Glass</title>
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="description" content="Panel interno de la demostración." />
+      </Head>
+      <header className="admin-cab">
+        <div>
+          <p className="eti">Panel · demo</p>
+          <h1>Interacciones en vivo</h1>
+        </div>
+        <div className="admin-acc">
+          <span className={`pulso ${estado}`} aria-live="polite">
+            {estado === 'vivo' ? (remoto ? 'En vivo · todos los dispositivos' : 'En vivo · este navegador') : estado === 'clave' ? 'Falta la clave' : estado === 'error' ? 'Sin conexión con el registro' : 'Conectando…'}
+          </span>
+          <div className="segmentos" role="radiogroup" aria-label="Periodo">
+            {(['hora', 'hoy', 'todo'] as Periodo[]).map((p) => (
+              <button key={p} type="button" role="radio" aria-checked={periodo === p} onClick={() => setPeriodo(p)}>
+                {p === 'hora' ? 'Última hora' : p === 'hoy' ? 'Hoy' : 'Todo'}
+              </button>
+            ))}
+          </div>
+          <SelectorTema />
+          <Link className="btn btn-borde btn-chico" to="/" target="_blank">Abrir la web</Link>
+        </div>
+      </header>
+
+      {estado === 'clave' && (
+        <form className="admin-clave panel-vidrio" onSubmit={guardarClave}>
+          <label htmlFor="clave">Clave del panel</label>
+          <input id="clave" type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="current-password" />
+          <button className="btn btn-p btn-chico" type="submit">Entrar</button>
+        </form>
+      )}
+
+      <section className="kpis" aria-label="Resumen">
+        <div className="kpi"><p>Visitas</p><strong>{m.sesiones}</strong><span>sesiones anónimas</span></div>
+        <div className="kpi"><p>Clics a WhatsApp</p><strong>{m.clics}</strong><span>intención de contacto</span></div>
+        <div className="kpi"><p>Conversión a WhatsApp</p><strong>{m.conversion}%</strong><span>visitas que abrieron el chat</span></div>
+        <div className="kpi"><p>Servicio más pedido</p><strong className="kpi-txt">{m.servicios[0] ? nombreServicio(m.servicios[0][0]) : '—'}</strong><span>{m.servicios[0] ? `${m.servicios[0][1]} selecciones` : 'sin datos aún'}</span></div>
+      </section>
+
+      <div className="admin-grid">
+        <section className="tarjeta-admin ancho" aria-labelledby="t-embudo">
+          <h2 id="t-embudo">Embudo de la visita a WhatsApp</h2>
+          <ol className="embudo">
+            {m.embudo.map((f, i) => (
+              <li key={f.t}>
+                <span className="embudo-t">{f.t}</span>
+                <span className="barra"><span style={{ width: `${(f.n / max) * 100}%` }} /></span>
+                <span className="embudo-n">{f.n}{i > 0 && m.embudo[i - 1].n ? <small> · {Math.round((f.n / m.embudo[i - 1].n) * 100)}%</small> : null}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <Lista titulo="Servicios elegidos" datos={m.servicios} nombre={nombreServicio} />
+        <Lista titulo="Zonas elegidas" datos={m.zonas} nombre={nombreZona} />
+        <Lista titulo="Desde dónde abren WhatsApp" datos={m.lugares} nombre={(k) => LUGAR[k] ?? k} />
+        <Lista titulo="Dispositivos" datos={m.dispositivos} nombre={(k) => DISPOSITIVO[k] ?? k} />
+        <Lista titulo="Secciones vistas" datos={m.secciones} nombre={(k) => SECCION[k] ?? k} />
+        <Lista titulo="Profundidad de scroll" datos={m.scroll} nombre={(k) => `${k} %`} orden={false} />
+        <Lista titulo="Errores del formulario" datos={m.errores} nombre={(k) => ERROR[k] ?? k} />
+        <Lista titulo="Tema elegido a mano" datos={m.temas} nombre={(k) => ({ claro: 'Claro', oscuro: 'Oscuro', sistema: 'Sistema' }[k] ?? k)} />
+
+        <section className="tarjeta-admin ancho" aria-labelledby="t-feed">
+          <div className="feed-cab">
+            <h2 id="t-feed">Actividad en vivo</h2>
+            <button type="button" className="btn btn-t btn-chico" onClick={borrar}>Borrar datos de prueba</button>
+          </div>
+          {m.feed.length === 0 ? (
+            <p className="texto-suave vacio">Abra la web en otra pestaña{remoto ? ' o en un celular' : ''} y toque un servicio, una zona del mapa o el botón de WhatsApp. Los eventos aparecen aquí al instante.</p>
+          ) : (
+            <ul className="feed">
+              {m.feed.map((ev, i) => (
+                <li key={`${ev.t}-${i}`} className={`feed-${ev.e}`}>
+                  <time>{hora(ev.t)}</time>
+                  <span className="feed-e">{ETIQUETA[ev.e] ?? ev.e}</span>
+                  <span className="feed-d">{describir(ev)}</span>
+                  <span className="feed-disp">{DISPOSITIVO[ev.d]}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <p className="admin-nota texto-suave">
+        Solo se registran códigos (servicio, zona, sección y dispositivo). No se guardan nombres, teléfonos ni mensajes.
+        Un clic a WhatsApp indica intención: las conversaciones recibidas, las cotizaciones y los pedidos los confirma el taller.
+      </p>
+    </div>
+  );
+}
+
+function Lista({ titulo, datos, nombre, orden = true }: { titulo: string; datos: [string, number][]; nombre: (k: string) => string; orden?: boolean }) {
+  const total = datos.reduce((a, [, n]) => a + n, 0);
+  const max = Math.max(1, ...datos.map(([, n]) => n));
+  const filas = orden ? datos.slice(0, 7) : datos;
+  return (
+    <section className="tarjeta-admin">
+      <h2>{titulo}</h2>
+      {filas.length === 0 ? <p className="texto-suave vacio">Sin datos aún.</p> : (
+        <ul className="ranking">
+          {filas.map(([k, n]) => (
+            <li key={k}>
+              <span className="ranking-t">{nombre(k)}</span>
+              <span className="barra"><span style={{ width: `${(n / max) * 100}%` }} /></span>
+              <span className="ranking-n">{n}<small> · {Math.round((n / total) * 100)}%</small></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

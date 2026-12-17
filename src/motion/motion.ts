@@ -78,27 +78,17 @@ export function iniciarMovimiento(): () => void {
     limpiar.push(() => { removeEventListener('scroll', pedirParallax); removeEventListener('resize', pedirParallax); });
   }
 
-  // Tarjetas .foco: inclinación 3D y reflejo. Solo con puntero fino y modo full.
+  // Tarjetas .foco: reflejo que sigue al puntero (tarjetas derechas, sin inclinación). Solo puntero fino.
   if (matchMedia('(pointer: fine)').matches) {
     document.querySelectorAll<HTMLElement>('.foco').forEach((el) => {
       const mover = (e: PointerEvent) => {
         if (modoActual() === 'soft') return;
         const r = el.getBoundingClientRect();
-        const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-        el.classList.add('activo');
-        el.style.setProperty('--ry', `${(x - 0.5) * 14}deg`);
-        el.style.setProperty('--rx', `${(0.5 - y) * 10}deg`);
-        el.style.setProperty('--mx', `${x * 100}%`);
-        el.style.setProperty('--my', `${y * 100}%`);
-      };
-      const salir = () => {
-        el.classList.remove('activo');
-        el.style.setProperty('--rx', '0deg');
-        el.style.setProperty('--ry', '0deg');
+        el.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
+        el.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
       };
       el.addEventListener('pointermove', mover);
-      el.addEventListener('pointerleave', salir);
-      limpiar.push(() => { el.removeEventListener('pointermove', mover); el.removeEventListener('pointerleave', salir); });
+      limpiar.push(() => el.removeEventListener('pointermove', mover));
     });
   }
 
