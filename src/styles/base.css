@@ -327,3 +327,11 @@ h1, h2, h3 { font-family: var(--f-titulo); letter-spacing: -0.02em; }
 
 /* Rendimiento: lo que queda bajo el primer pantallazo no se pinta (ni carga sus fotos) hasta acercarse. */
 #servicios, #como-trabajamos, .cierre, #cobertura { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+
+/* Cabecera en celulares angostos: que quepan marca, tema y menú sin desbordar. */
+@media (max-width: 419px) {
+  .marca { font-size: .9rem; letter-spacing: .14em; }
+  .cabecera-acc { gap: .4rem; }
+  .selector-tema button { width: 28px; height: 28px; }
+  .boton-menu { padding-inline: .8rem; }
+}
