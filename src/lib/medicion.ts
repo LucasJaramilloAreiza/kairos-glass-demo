@@ -3,9 +3,10 @@
  * - Solo códigos de catálogo: servicio, zona, sección, lugar del botón, dispositivo. Nunca nombres,
  *   teléfonos, texto libre ni la URL de WhatsApp.
  * - Una acción del usuario = un evento.
- * - Por defecto todo queda en este navegador (localStorage + BroadcastChannel) y el panel /admin lo lee
- *   en vivo desde otra pestaña. Con VITE_PANEL_REMOTO=1 (solo la demo de Vercel) también se envía a
- *   /api/eventos para verlo desde otro dispositivo. En producción no se activa.
+ * - Publicado (Vercel o Cloudflare Pages), cada evento también se envía a /api/eventos y el panel /admin
+ *   lo lee desde cualquier dispositivo tras iniciar sesión con Google (ver servidor/panel.ts).
+ * - En desarrollo y en las pruebas, sin servidor, todo queda en este navegador (localStorage +
+ *   BroadcastChannel) y el panel lo lee en vivo desde otra pestaña.
  */
 
 export type NombreEvento =
@@ -40,7 +41,8 @@ const MAX = 800;
 const CANAL = 'kg-eventos';
 const VALOR = /^[a-z0-9_-]{1,40}$/;
 
-export const remoto = import.meta.env.VITE_PANEL_REMOTO === '1';
+/** true en builds publicados (lo decide vite.config.ts). */
+export const remoto = __PANEL_REMOTO__;
 
 let canal: BroadcastChannel | null = null;
 function obtenerCanal() {

@@ -46,7 +46,7 @@ export interface Zona {
 }
 
 const ref = (archivo: string, alt: string): Foto => ({
-  archivo, anchos: [480, 768, 1080], proporcion: [3, 2], alt, origen: 'referencia_ia',
+  archivo, anchos: [480, 640, 768, 1080], proporcion: [3, 2], alt, origen: 'referencia_ia',
 });
 
 export const sitio = {

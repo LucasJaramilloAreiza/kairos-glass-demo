@@ -30,7 +30,17 @@ export default function Contacto() {
   const campos = useRef(new Set<string>());
   const seccion = useRef<HTMLElement>(null);
 
-  useEffect(() => { setListo(true); }, []);
+  // Si la persona tocó el formulario antes de que cargara el JavaScript (el HTML llega primero),
+  // se recogen esos valores para no perderlos.
+  useEffect(() => {
+    const valor = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null)?.value ?? '';
+    const s = valor('f-servicio'), z = valor('f-zona');
+    if (s || z) actualizar({ ...(s ? { servicio: s } : {}), ...(z ? { zona: z } : {}) });
+    if (valor('f-nombre')) setNombre(valor('f-nombre'));
+    if (valor('f-detalle')) setDetalle(valor('f-detalle'));
+    if ((document.getElementById('f-autorizo') as HTMLInputElement | null)?.checked) setAutorizo(true);
+    setListo(true);
+  }, []);
 
   // «Cotizar una división» o una zona del mapa: mostrar el formulario y enfocar lo que falta.
   useEffect(() => {

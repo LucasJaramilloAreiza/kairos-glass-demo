@@ -13,6 +13,10 @@ export default function Politica() {
         <title>Política de tratamiento de datos · Kairos Glass</title>
         <meta name="description" content="Cómo Kairos Glass trata los datos personales según la Ley 1581 de 2012." />
         <link rel="canonical" href={`${sitio.url}/politica-de-datos/`} />
+        <meta property="og:title" content="Política de tratamiento de datos · Kairos Glass" />
+        <meta property="og:description" content="Cómo Kairos Glass trata los datos personales según la Ley 1581 de 2012." />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={`${sitio.url}/politica-de-datos/`} />
       </Head>
       <article className="legal-texto">
         <p className="eti">Ley 1581 de 2012</p>

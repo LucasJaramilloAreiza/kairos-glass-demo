@@ -1,5 +1,6 @@
 import { Head } from 'vite-react-ssg';
 import { sitio } from '../content/sitio';
+import { datosEstructurados } from '../lib/seo';
 import Hero from '../components/secciones/Hero';
 import Servicios from '../components/secciones/Servicios';
 import Pasos from '../components/secciones/Pasos';
@@ -22,9 +23,9 @@ export default function Inicio() {
         <meta property="og:description" content={descripcion} />
         <meta property="og:type" content="website" />
         <meta property="og:url" content={`${sitio.url}/`} />
-        <link rel="preload" as="image" type="image/webp" href={`/imagenes/referencia/${sitio.portada.foto.archivo}-720.webp`}
-          imageSrcSet={sitio.portada.foto.anchos.map((w) => `/imagenes/referencia/${sitio.portada.foto.archivo}-${w}.webp ${w}w`).join(', ')}
-          imageSizes="(min-width: 960px) 50vw, calc(100vw - 2.5rem)" fetchPriority="high" />
+        <meta name="twitter:title" content={titulo} />
+        <meta name="twitter:description" content={descripcion} />
+        <script type="application/ld+json">{JSON.stringify(datosEstructurados())}</script>
       </Head>
       <Hero />
       <Servicios />
