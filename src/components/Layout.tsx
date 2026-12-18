@@ -6,6 +6,7 @@ import { enlaceWhatsApp, redactarMensaje } from '../lib/whatsapp';
 import { abrirWhatsApp } from '../lib/seleccion';
 import { iniciarMedicion, registrar } from '../lib/medicion';
 import { seguirSistema } from '../lib/tema';
+import { imagenCompartir } from '../lib/seo';
 import { aplicarModo, iniciarMovimiento, modoActual, type Modo } from '../motion/motion';
 import IconoWhatsApp from './IconoWhatsApp';
 import SelectorTema from './SelectorTema';
@@ -81,6 +82,14 @@ export default function Layout() {
       <Head htmlAttributes={{ lang: 'es-CO' }}>
         <meta property="og:locale" content="es_CO" />
         <meta property="og:site_name" content={sitio.nombre} />
+        <meta property="og:image" content={imagenCompartir.url} />
+        <meta property="og:image:secure_url" content={imagenCompartir.url} />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content={String(imagenCompartir.ancho)} />
+        <meta property="og:image:height" content={String(imagenCompartir.alto)} />
+        <meta property="og:image:alt" content={imagenCompartir.alt} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content={imagenCompartir.url} />
         {__NO_INDEXAR__ && <meta name="robots" content="noindex" />}
       </Head>
       <div className="progreso" aria-hidden="true" />

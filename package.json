@@ -15,7 +15,8 @@
     "e2e": "playwright test",
     "lhci": "npm run build && lhci autorun",
     "verify": "npm run typecheck && npm run test && npm run build && node scripts/check-prerender.mjs && node scripts/check-links.mjs && npm run e2e",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "og": "node scripts/og-image.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

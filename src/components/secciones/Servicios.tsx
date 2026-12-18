@@ -18,7 +18,7 @@ export default function Servicios() {
         {sitio.servicios.map((s) => (
           <li key={s.id} className="tarjeta foco">
             {s.foto ? (
-              <Foto foto={s.foto} sizes="(min-width: 1000px) 31vw, (min-width: 640px) 46vw, 75vw" />
+              <Foto foto={s.foto} sizes="(min-width: 1000px) 31vw, (min-width: 640px) 46vw, 76vw" />
             ) : (
               <div className="foto-caja foto-pendiente" role="img" aria-label={`${s.titulo}: foto de obra real pendiente`}>
                 <span aria-hidden="true">Foto de obra real · pendiente</span>

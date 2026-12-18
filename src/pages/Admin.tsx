@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Head } from 'vite-react-ssg';
 import { Link } from 'react-router-dom';
 import { sitio } from '../content/sitio';
@@ -6,9 +6,10 @@ import { borrarEventos, escucharEventos, leerEventos, remoto, type Evento } from
 import SelectorTema from '../components/SelectorTema';
 
 /**
- * Panel de interacciones para la demostración. Lee los eventos anónimos en vivo:
- * - local: desde otra pestaña de este navegador (BroadcastChannel + localStorage);
- * - remoto (demo de Vercel con VITE_PANEL_REMOTO=1): desde /api/eventos, cualquier dispositivo.
+ * Panel de interacciones. Lee los eventos anónimos en vivo:
+ * - publicado: inicio de sesión con Google; el servidor valida el correo contra ADMIN_CORREOS y solo
+ *   entonces entrega /api/eventos (ver servidor/panel.ts). Sin sesión no se muestra ningún dato;
+ * - local (desarrollo y pruebas, sin servidor): desde otra pestaña de este navegador.
  * Un clic solo indica intención: las conversaciones, cotizaciones y pedidos los confirma el taller.
  */
 
@@ -52,15 +53,26 @@ function describir(ev: Evento): string {
 
 const hora = (t: number) => new Date(t).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
+const ERROR_ACCESO: Record<string, string> = {
+  'no-autorizado': 'Esa cuenta de Google no tiene acceso a este panel. Entre con un correo autorizado.',
+  cancelado: 'Se canceló el inicio de sesión con Google.',
+  vencido: 'El inicio de sesión tardó demasiado o se abrió en otra pestaña. Inténtelo de nuevo.',
+  google: 'Google no confirmó la cuenta. Inténtelo de nuevo.',
+  configuracion: 'El acceso al panel aún no está configurado en el servidor.',
+};
+
+type Estado = 'conectando' | 'vivo' | 'error' | 'entrar' | 'configuracion';
+
 export default function Admin() {
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [periodo, setPeriodo] = useState<Periodo>('hoy');
-  const [estado, setEstado] = useState<'conectando' | 'vivo' | 'error' | 'clave'>('conectando');
-  const [clave, setClave] = useState('');
+  const [estado, setEstado] = useState<Estado>('conectando');
+  const [correo, setCorreo] = useState('');
+  const [aviso, setAviso] = useState('');
   const [nuevo, setNuevo] = useState(0);
   const ultimo = useRef(0);
 
-  // Fuente local: siempre activa (otra pestaña de este navegador).
+  // Fuente local (solo en desarrollo y pruebas, sin servidor): otra pestaña de este navegador.
   useEffect(() => {
     if (remoto) return;
     setEventos(leerEventos());
@@ -71,15 +83,20 @@ export default function Admin() {
     return () => { fin(); removeEventListener('storage', alStorage); };
   }, []);
 
-  // Fuente remota: consulta /api/eventos cada 2 s (demo de Vercel).
+  // Publicado: primero la sesión de Google (la valida el servidor); luego /api/eventos cada 2 s.
   useEffect(() => {
     if (!remoto) return;
-    try { setClave(sessionStorage.getItem('kg-clave') ?? ''); } catch { /* nada */ }
+    const error = new URLSearchParams(location.search).get('error');
+    if (error) {
+      setAviso(ERROR_ACCESO[error] ?? 'No se pudo iniciar sesión.');
+      history.replaceState(null, '', location.pathname);
+    }
     let vivo = true;
+    let id: ReturnType<typeof setInterval> | undefined;
     const traer = async () => {
       try {
-        const r = await fetch(`/api/eventos?desde=${ultimo.current}`, { headers: { 'x-clave': sessionStorage.getItem('kg-clave') ?? '' }, cache: 'no-store' });
-        if (r.status === 401) { setEstado('clave'); return; }
+        const r = await fetch(`/api/eventos?desde=${ultimo.current}`, { cache: 'no-store', credentials: 'same-origin' });
+        if (r.status === 401) { setEstado('entrar'); setEventos([]); clearInterval(id); return; }
         const j = await r.json() as { ok: boolean; eventos?: Evento[] };
         if (!j.ok || !j.eventos) { setEstado('error'); return; }
         setEstado('vivo');
@@ -90,8 +107,18 @@ export default function Admin() {
         }
       } catch { setEstado('error'); }
     };
-    traer();
-    const id = setInterval(() => { if (vivo && document.visibilityState === 'visible') traer(); }, 2000);
+    (async () => {
+      try {
+        const r = await fetch('/api/auth/sesion', { cache: 'no-store', credentials: 'same-origin' });
+        const j = await r.json() as { ok: boolean; correo?: string; motivo?: string };
+        if (!vivo) return;
+        if (r.status === 503 || j.motivo === 'configuracion') { setEstado('configuracion'); return; }
+        if (!j.ok || !j.correo) { setEstado('entrar'); return; }
+        setCorreo(j.correo);
+        await traer();
+        id = setInterval(() => { if (vivo && document.visibilityState === 'visible') traer(); }, 2000);
+      } catch { if (vivo) setEstado('error'); }
+    })();
     return () => { vivo = false; clearInterval(id); };
   }, []);
 
@@ -137,36 +164,70 @@ export default function Admin() {
 
   const borrar = async () => {
     if (!confirm('¿Borrar los eventos de prueba de este panel?')) return;
-    if (remoto) await fetch('/api/eventos', { method: 'DELETE', headers: { 'x-clave': clave } });
+    if (remoto) {
+      const r = await fetch('/api/eventos', { method: 'DELETE', credentials: 'same-origin' });
+      if (r.status === 401) { setEstado('entrar'); return; }
+    }
     borrarEventos();
     setEventos([]);
     ultimo.current = Date.now();
   };
 
-  const guardarClave = (e: FormEvent) => {
-    e.preventDefault();
-    sessionStorage.setItem('kg-clave', clave);
-    setEstado('conectando');
-    location.reload();
+  const cerrarSesion = async () => {
+    await fetch('/api/auth/salir', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+    setCorreo(''); setEventos([]); setEstado('entrar');
   };
 
   const max = Math.max(1, m.embudo[0].n);
 
+  const cabeza = (
+    <Head>
+      <title>Panel de interacciones · Kairos Glass</title>
+      <meta name="robots" content="noindex, nofollow" />
+      <meta name="description" content="Panel interno de Kairos Glass." />
+    </Head>
+  );
+
+  // Sin sesión validada por el servidor no se muestra ningún dato: solo la pantalla de acceso.
+  if (remoto && estado !== 'vivo' && estado !== 'error') {
+    return (
+      <div className="admin admin-acceso">
+        {cabeza}
+        <section className="acceso panel-vidrio" aria-labelledby="t-acceso">
+          <p className="eti">Panel · {sitio.nombre}</p>
+          <h1 id="t-acceso">Interacciones en vivo</h1>
+          {estado === 'conectando' ? (
+            <p className="pulso" role="status">Comprobando la sesión…</p>
+          ) : estado === 'configuracion' ? (
+            <p className="texto-suave" role="alert">{ERROR_ACCESO.configuracion} Revise las variables del panel en el hosting.</p>
+          ) : (
+            <>
+              <p className="texto-suave">Entre con la cuenta de Google autorizada para ver las métricas desde cualquier dispositivo.</p>
+              {aviso && <p className="acceso-aviso" role="alert">{aviso}</p>}
+              <a className="btn btn-google" href="/api/auth/entrar">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+                Entrar con Google
+              </a>
+              <p className="texto-suave acceso-nota">Solo entran los correos que Kairos Glass autorizó. Las métricas son anónimas: no se guardan nombres, teléfonos ni mensajes.</p>
+            </>
+          )}
+          <Link className="btn btn-t btn-chico" to="/">Volver a la web</Link>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="admin">
-      <Head>
-        <title>Panel de interacciones · Kairos Glass</title>
-        <meta name="robots" content="noindex, nofollow" />
-        <meta name="description" content="Panel interno de la demostración." />
-      </Head>
+      {cabeza}
       <header className="admin-cab">
         <div>
-          <p className="eti">Panel · demo</p>
+          <p className="eti">Panel · {sitio.nombre}</p>
           <h1>Interacciones en vivo</h1>
         </div>
         <div className="admin-acc">
           <span className={`pulso ${estado}`} aria-live="polite">
-            {estado === 'vivo' ? (remoto ? 'En vivo · todos los dispositivos' : 'En vivo · este navegador') : estado === 'clave' ? 'Falta la clave' : estado === 'error' ? 'Sin conexión con el registro' : 'Conectando…'}
+            {estado === 'vivo' ? (remoto ? 'En vivo · todos los dispositivos' : 'En vivo · este navegador (modo local)') : estado === 'error' ? 'Sin conexión con el registro' : 'Conectando…'}
           </span>
           <div className="segmentos" role="radiogroup" aria-label="Periodo">
             {(['hora', 'hoy', 'todo'] as Periodo[]).map((p) => (
@@ -177,16 +238,14 @@ export default function Admin() {
           </div>
           <SelectorTema />
           <Link className="btn btn-borde btn-chico" to="/" target="_blank">Abrir la web</Link>
+          {correo && (
+            <span className="admin-cuenta">
+              <span className="texto-suave" title={correo}>{correo}</span>
+              <button type="button" className="btn btn-t btn-chico" onClick={cerrarSesion}>Salir</button>
+            </span>
+          )}
         </div>
       </header>
-
-      {estado === 'clave' && (
-        <form className="admin-clave panel-vidrio" onSubmit={guardarClave}>
-          <label htmlFor="clave">Clave del panel</label>
-          <input id="clave" type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="current-password" />
-          <button className="btn btn-p btn-chico" type="submit">Entrar</button>
-        </form>
-      )}
 
       <section className="kpis" aria-label="Resumen">
         <div className="kpi"><p>Visitas</p><strong>{m.sesiones}</strong><span>sesiones anónimas</span></div>
