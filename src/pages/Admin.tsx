@@ -17,9 +17,12 @@ const ETIQUETA: Record<string, string> = {
   visita: 'Visita', seccion: 'Vio sección', scroll: 'Bajó', select_service: 'Eligió servicio', select_zone: 'Eligió zona',
   quote_start: 'Empezó cotización', campo: 'Tocó campo', quote_error: 'Error en formulario', whatsapp_click: 'Clic a WhatsApp',
   copiar_mensaje: 'Copió el mensaje', tema: 'Cambió el tema', movimiento: 'Cambió animaciones', menu: 'Abrió el menú',
+  medidas: 'Escribió medidas', faq: 'Abrió una pregunta',
 };
 const LUGAR: Record<string, string> = { portada: 'Portada', servicios: 'Tarjeta de servicio', fijo: 'Botón fijo', formulario: 'Formulario', cobertura: 'Lista de zonas', mapa: 'Mapa', dialogo: 'Ventana del mensaje', cierre: 'Banda final' };
-const SECCION: Record<string, string> = { servicios: 'Servicios', 'como-trabajamos': 'Proceso', cobertura: 'Cobertura', contacto: 'Cotización' };
+const SECCION: Record<string, string> = { servicios: 'Servicios', 'como-trabajamos': 'Proceso', confianza: 'Por qué Kairos', cobertura: 'Cobertura', preguntas: 'Preguntas', contacto: 'Cotización' };
+const RANGO: Record<string, string> = { 'menos-1m2': 'Menos de 1 m²', '1-3m2': '1 a 3 m²', '3-6m2': '3 a 6 m²', 'mas-6m2': 'Más de 6 m²' };
+const pregunta = (id: string) => sitio.preguntas.find((q) => q.id === id)?.p ?? id;
 const DISPOSITIVO: Record<string, string> = { movil: 'Celular', tablet: 'Tablet', escritorio: 'Escritorio' };
 const ERROR: Record<string, string> = { servicio: 'Sin servicio', servicioOtro: 'Falta «otro» servicio', zona: 'Sin municipio', zonaOtra: 'Falta «otro» lugar', autorizo: 'Sin autorización' };
 
@@ -44,6 +47,8 @@ function describir(ev: Evento): string {
     case 'scroll': return `${p.pct} % de la página`;
     case 'quote_error': return ERROR[String(p.motivo)] ?? String(p.motivo);
     case 'campo': return String(p.id);
+    case 'medidas': return [RANGO[String(p.rango)] ?? p.rango, p.service_id && p.service_id !== 'sin_elegir' ? nombreServicio(String(p.service_id)) : ''].filter(Boolean).join(' · ');
+    case 'faq': return pregunta(String(p.id));
     case 'tema': return String(p.valor);
     case 'movimiento': return p.valor === 'soft' ? 'Reducidas' : 'Activas';
     case 'quote_start': return p.service_id && p.service_id !== 'sin_elegir' ? nombreServicio(String(p.service_id)) : '';
@@ -158,6 +163,8 @@ export default function Admin() {
       scroll: contar(filtrados.filter((e) => e.e === 'scroll').map((e) => String(e.p.pct))).sort((a, b) => Number(a[0]) - Number(b[0])),
       errores: contar(filtrados.filter((e) => e.e === 'quote_error').map((e) => String(e.p.motivo))),
       temas: contar(filtrados.filter((e) => e.e === 'tema').map((e) => String(e.p.valor))),
+      medidas: contar(filtrados.filter((e) => e.e === 'medidas').map((e) => String(e.p.rango))),
+      preguntas: contar(filtrados.filter((e) => e.e === 'faq').map((e) => String(e.p.id))),
       feed: [...filtrados].reverse().filter((e) => e.e !== 'campo').slice(0, 40),
     };
   }, [filtrados]);
@@ -275,6 +282,8 @@ export default function Admin() {
         <Lista titulo="Secciones vistas" datos={m.secciones} nombre={(k) => SECCION[k] ?? k} />
         <Lista titulo="Profundidad de scroll" datos={m.scroll} nombre={(k) => `${k} %`} orden={false} />
         <Lista titulo="Errores del formulario" datos={m.errores} nombre={(k) => ERROR[k] ?? k} />
+        <Lista titulo="Tamaño de los proyectos (medidas escritas)" datos={m.medidas} nombre={(k) => RANGO[k] ?? k} />
+        <Lista titulo="Preguntas frecuentes abiertas" datos={m.preguntas} nombre={pregunta} />
         <Lista titulo="Tema elegido a mano" datos={m.temas} nombre={(k) => ({ claro: 'Claro', oscuro: 'Oscuro', sistema: 'Sistema' }[k] ?? k)} />
 
         <section className="tarjeta-admin ancho" aria-labelledby="t-feed">

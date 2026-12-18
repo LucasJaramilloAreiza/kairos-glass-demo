@@ -27,4 +27,8 @@ describe('redactarMensaje', () => {
   it('sin datos arma un saludo simple', () => {
     expect(redactarMensaje()).toBe('Hola, Kairos Glass. Quisiera una cotización.');
   });
+  it('incluye las medidas aproximadas y el área', () => {
+    expect(redactarMensaje({ servicio: 'banos', zona: 'chia', ancho: 120, alto: 190 }))
+      .toContain('Quisiera cotizar una división de baño en Chía. Medidas aproximadas: 120 × 190 cm (2,28 m²).');
+  });
 });

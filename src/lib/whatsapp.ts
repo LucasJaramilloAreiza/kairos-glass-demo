@@ -9,6 +9,9 @@ export interface DatosCotizacion {
   zona?: string;
   zonaOtra?: string;
   detalle?: string;
+  /** Medidas aproximadas en cm (opcionales). Para techos, «alto» es el fondo. */
+  ancho?: number;
+  alto?: number;
 }
 
 const limpio = (t?: string) => (t ?? '').replace(/\s+/g, ' ').trim();
@@ -30,6 +33,10 @@ export function redactarMensaje(d: DatosCotizacion = {}): string {
   else if (lugar) partes.push(`Quisiera una cotización para una obra en ${lugar}.`);
   else partes.push('Quisiera una cotización.');
   if (d.zona === 'otra' && lugar) partes.push('¿Tienen disponibilidad en esa zona?');
+  if (d.ancho && d.alto) {
+    const m2 = ((d.ancho * d.alto) / 10000).toLocaleString('es-CO', { maximumFractionDigits: 2 });
+    partes.push(`Medidas aproximadas: ${d.ancho} × ${d.alto} cm (${m2} m²).`);
+  }
   const detalle = limpio(d.detalle);
   if (detalle) partes.push(/[.?!]$/.test(detalle) ? detalle : `${detalle}.`);
   if (objeto && !/foto/i.test(detalle)) partes.push('¿Les sirve si les envío una foto?');

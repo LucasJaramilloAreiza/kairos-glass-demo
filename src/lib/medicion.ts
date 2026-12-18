@@ -22,7 +22,9 @@ export type NombreEvento =
   | 'copiar_mensaje'
   | 'tema'
   | 'movimiento'
-  | 'menu';
+  | 'menu'
+  | 'medidas'
+  | 'faq';
 
 export type Dispositivo = 'movil' | 'tablet' | 'escritorio';
 

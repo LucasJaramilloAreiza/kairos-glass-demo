@@ -4,6 +4,7 @@ import { esDemo, mostrar, servicioPorId, sitio } from '../../content/sitio';
 import { registrar } from '../../lib/medicion';
 import { abrirWhatsApp, actualizar, useSeleccion } from '../../lib/seleccion';
 import { enlaceWhatsApp, redactarMensaje } from '../../lib/whatsapp';
+import Medidas, { medidaValida, rangoArea } from '../Medidas';
 
 type Error = 'servicio' | 'servicioOtro' | 'zona' | 'zonaOtra' | 'autorizo';
 
@@ -22,6 +23,9 @@ export default function Contacto() {
   const [zonaOtra, setZonaOtra] = useState('');
   const [nombre, setNombre] = useState('');
   const [detalle, setDetalle] = useState('');
+  const [ancho, setAncho] = useState('');
+  const [alto, setAlto] = useState('');
+  const medidasEnviadas = useRef('');
   const [autorizo, setAutorizo] = useState(false);
   const [errores, setErrores] = useState<Error[]>([]);
   const [listo, setListo] = useState(false);
@@ -57,7 +61,16 @@ export default function Contacto() {
     return () => removeEventListener('kg-ir-formulario', ir);
   }, []);
 
-  const datos = { nombre, servicio, servicioOtro, zona, zonaOtra, detalle };
+  const conMedidas = medidaValida(Number(ancho)) && medidaValida(Number(alto));
+  const datos = { nombre, servicio, servicioOtro, zona, zonaOtra, detalle, ...(conMedidas ? { ancho: Number(ancho), alto: Number(alto) } : {}) };
+  // Una medición por par de medidas distinto: solo la franja de área, nunca las medidas.
+  const medirMedidas = () => {
+    if (!conMedidas) return;
+    const clave = `${ancho}x${alto}`;
+    if (medidasEnviadas.current === clave) return;
+    medidasEnviadas.current = clave;
+    registrar('medidas', { service_id: servicio || 'sin_elegir', rango: rangoArea(Number(ancho), Number(alto)) });
+  };
   const texto = redactarMensaje(datos);
   const ayuda = servicioPorId(servicio)?.ayuda ?? 'Medidas aproximadas, tipo de vidrio, fecha deseada…';
 
@@ -83,6 +96,7 @@ export default function Contacto() {
       document.getElementById(id)?.focus();
       return;
     }
+    medirMedidas();
     abrirWhatsApp(texto, enlaceWhatsApp(texto), { placement: 'formulario', service_id: servicio, zone: zona });
     empezado.current = false;
   };
@@ -100,13 +114,15 @@ export default function Contacto() {
 
   return (
     <section ref={seccion} className="bloque contacto" id="contacto" aria-labelledby="contacto-titulo">
-      <div className="contacto-txt">
+      <div className="contacto-cab">
         <p className="eti" data-aparecer>Cotización</p>
         <h2 id="contacto-titulo" data-aparecer>Cuéntenos su proyecto</h2>
         <p className="texto-suave" data-aparecer>
           Al abrir WhatsApp podrá revisar el mensaje y adjuntar una foto antes de enviarlo. Si aún no conoce las medidas,
           empiece con el servicio y el municipio.
         </p>
+      </div>
+      <div className="contacto-extra">
         <div className="burbuja-caja" data-aparecer aria-live="polite">
           <p className="burbuja-eti">Mensaje preparado</p>
           <p className="burbuja">{texto}</p>
@@ -162,6 +178,8 @@ export default function Contacto() {
             {invalido('zonaOtra') && <p id="err-zonaOtra" className="error">{MENSAJES.zonaOtra}</p>}
           </div>
         )}
+        <Medidas servicio={servicio} ancho={ancho} alto={alto} onAncho={setAncho} onAlto={setAlto}
+          onFoco={() => empezar('medidas')} onListo={medirMedidas} />
         <div className="campo">
           <label htmlFor="f-nombre">Nombre <span className="opcional">(opcional)</span></label>
           <input id="f-nombre" value={nombre} maxLength={60} autoComplete="given-name" onFocus={() => empezar('nombre')} onChange={(e) => setNombre(e.target.value)} />

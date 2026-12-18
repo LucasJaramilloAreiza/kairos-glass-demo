@@ -208,7 +208,7 @@ export function salir(): Response {
 // ───────────────────────── eventos ─────────────────────────
 
 const NOMBRES = new Set(['visita', 'seccion', 'scroll', 'select_service', 'select_zone', 'quote_start', 'campo',
-  'quote_error', 'whatsapp_click', 'copiar_mensaje', 'tema', 'movimiento', 'menu']);
+  'quote_error', 'whatsapp_click', 'copiar_mensaje', 'tema', 'movimiento', 'menu', 'medidas', 'faq']);
 const VALOR = /^[a-z0-9_-]{1,40}$/;
 
 async function redis(env: Entorno, comandos: (string | number)[][], pedir: typeof fetch) {

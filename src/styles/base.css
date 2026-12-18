@@ -188,8 +188,14 @@ h1, h2, h3 { font-family: var(--f-titulo); letter-spacing: -0.02em; }
 .mapa figcaption { margin-top: .5rem; font-size: .76rem; color: var(--texto-suave); text-align: right; }
 
 /* Contacto */
-.contacto { display: grid; gap: clamp(2rem, 5vw, 4rem); }
-@media (min-width: 960px) { .contacto { grid-template-columns: 5fr 6fr; align-items: start; } }
+.contacto { display: grid; gap: 1.75rem clamp(2rem, 5vw, 4rem); grid-template-areas: 'cab' 'form' 'extra'; }
+.contacto-cab { grid-area: cab; } .contacto-extra { grid-area: extra; } .contacto .formulario { grid-area: form; }
+.contacto-cab .texto-suave { margin-bottom: 0; }
+.contacto-extra .burbuja-caja { margin-top: 0; }
+/* En celular el formulario va primero; el mensaje y los datos, después. */
+@media (min-width: 960px) {
+  .contacto { grid-template-columns: 5fr 6fr; grid-template-rows: auto 1fr; grid-template-areas: 'cab form' 'extra form'; align-items: start; }
+}
 .contacto h2 { margin-bottom: .75rem; }
 .burbuja-caja { margin-top: 1.5rem; padding: 1.1rem 1.2rem; border-radius: var(--radio-m); background: linear-gradient(160deg, var(--superficie), var(--superficie-2)); border: 1px solid var(--borde); }
 .burbuja-eti { margin: 0 0 .6rem; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--acento-texto); }
@@ -334,7 +340,7 @@ h1, h2, h3 { font-family: var(--f-titulo); letter-spacing: -0.02em; }
 @keyframes latido { 0% { box-shadow: 0 0 0 0 rgb(62 207 142 / .55); } 70% { box-shadow: 0 0 0 8px rgb(62 207 142 / 0); } 100% { box-shadow: 0 0 0 0 rgb(62 207 142 / 0); } }
 
 /* Rendimiento: lo que queda bajo el primer pantallazo no se pinta (ni carga sus fotos) hasta acercarse. */
-#servicios, #como-trabajamos, .cierre, #cobertura { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+#servicios, #como-trabajamos, #confianza, .cierre, #cobertura, #preguntas { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 
 /* Cabecera en celulares angostos: que quepan marca, tema y menú sin desbordar. */
 @media (max-width: 419px) {
@@ -343,3 +349,64 @@ h1, h2, h3 { font-family: var(--f-titulo); letter-spacing: -0.02em; }
   .selector-tema button { width: 28px; height: 28px; }
   .boton-menu { padding-inline: .8rem; }
 }
+
+/* El primer bloque tras la portada no necesita el margen completo (evita el hueco bajo «Cotice directo»). */
+.hero + .bloque { padding-top: clamp(1.5rem, 3vw, 2.5rem); }
+
+/* Por qué Kairos Glass */
+.razones { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.razon { position: relative; padding: 1.4rem 1.4rem 1.5rem; border-radius: var(--radio-m); border: 1px solid var(--borde); overflow: hidden;
+  background: linear-gradient(160deg, var(--superficie), var(--superficie-2)); }
+.razon::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / .07) 50%, transparent 60%);
+  background-size: 260% 100%; background-position: 120% 0; transition: background-position 900ms var(--ease); }
+.razon:hover::after { background-position: -20% 0; }
+.razon svg { color: var(--acento-texto); margin-bottom: .9rem; }
+.razon h3 { font-size: 1.06rem; font-weight: 600; margin: 0 0 .35rem; }
+.razon p { margin: 0; color: var(--texto-suave); font-size: .93rem; }
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; margin: 2rem 0 0; }
+.cifras div { display: flex; flex-direction: column-reverse; gap: .2rem; padding-top: 1rem; border-top: 1px solid var(--borde); }
+.cifras dd { margin: 0; font: 600 2.4rem/1 var(--f-titulo); color: var(--acento-texto); }
+.cifras dt { color: var(--texto-suave); font-size: .9rem; }
+.testimonios { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+.testimonios blockquote { margin: 0; padding: 1.3rem; border-radius: var(--radio-m); border: 1px solid var(--borde); }
+.testimonios footer { margin-top: .6rem; color: var(--texto-suave); font-size: .88rem; }
+
+/* Preguntas frecuentes */
+.preguntas { display: grid; gap: 1.5rem clamp(2rem, 5vw, 4rem); }
+@media (min-width: 960px) { .preguntas { grid-template-columns: 4fr 7fr; align-items: start; } .preguntas-cab { position: sticky; top: 6rem; } }
+.preguntas-cab h2 { margin-bottom: .75rem; }
+.acordeon { display: grid; gap: .6rem; }
+.acordeon details { border: 1px solid var(--borde); border-radius: var(--radio-m); background: linear-gradient(160deg, var(--superficie), var(--superficie-2)); transition: border-color var(--dur) var(--ease); }
+.acordeon details[open] { border-color: var(--borde-fuerte); }
+.acordeon summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 56px; padding: .9rem 1.2rem; cursor: pointer; list-style: none; font-weight: 600; }
+.acordeon summary::-webkit-details-marker { display: none; }
+.acordeon summary:focus-visible { outline: 2px solid var(--acento-texto); outline-offset: 2px; border-radius: var(--radio-m); }
+.acordeon .mas { position: relative; flex: none; width: 14px; height: 14px; }
+.acordeon .mas::before, .acordeon .mas::after { content: ''; position: absolute; left: 0; top: 6px; width: 14px; height: 2px; border-radius: 1px; background: var(--acento-texto); transition: transform var(--dur) var(--ease); }
+.acordeon .mas::after { transform: rotate(90deg); }
+.acordeon details[open] .mas::after { transform: rotate(0deg); }
+.acordeon details p { margin: 0; padding: 0 1.2rem 1.1rem; color: var(--texto-suave); }
+
+/* Medidas con dibujo a escala */
+.medidas { margin: 0; padding: 0; border: 0; display: grid; gap: .6rem; min-width: 0; }
+.medidas legend { padding: 0; margin-bottom: .4rem; font-weight: 500; font-size: .94rem; }
+.medidas-campos { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: .6rem; }
+.medidas-x { padding-bottom: .8rem; color: var(--texto-suave); }
+.medidas .campo input { font-variant-numeric: tabular-nums; }
+.dibujo { width: 100%; height: auto; max-height: 12rem; display: block; color: var(--acento-texto); border-radius: var(--radio-s); border: 1px solid var(--borde);
+  background: radial-gradient(80% 90% at 70% 20%, rgb(var(--vidrio-rgb) / .10), transparent 70%), var(--campo); }
+.dibujo .suelo { stroke: var(--borde-fuerte); stroke-width: 1; }
+.dibujo .persona { fill: none; stroke: var(--texto-suave); stroke-width: 1.4; stroke-linecap: round; }
+.dibujo .vidrio { fill: rgb(var(--vidrio-rgb) / .16); stroke: var(--acento-texto); stroke-width: 1.2; transition: all 360ms var(--ease); }
+.dibujo .espejo { fill: url(#kg-espejo); stroke: var(--texto-suave); stroke-width: 1.4; transition: all 360ms var(--ease); }
+.dibujo .marco { fill: none; stroke: var(--texto); stroke-width: 2.2; }
+.dibujo .perfil { stroke: var(--acento-texto); stroke-width: 1; opacity: .8; }
+.dibujo .perfil.grueso { stroke: var(--texto); stroke-width: 2.2; opacity: 1; }
+.dibujo .herraje { stroke: var(--texto); stroke-width: 2.4; stroke-linecap: round; }
+.dibujo .brillo { pointer-events: none; }
+.dibujo .cota-l { stroke: var(--texto-suave); stroke-width: .8; stroke-dasharray: 2 2; }
+.dibujo .cota { fill: var(--texto); font: 600 10px/1 var(--f-texto); font-variant-numeric: tabular-nums; }
+.dibujo .cota.suave { fill: var(--texto-suave); font-weight: 500; }
+.dibujo.vacio .vidrio, .dibujo.vacio .espejo { stroke-dasharray: 4 3; fill: rgb(var(--vidrio-rgb) / .06); }
+.dibujo .brillo { fill: rgb(255 255 255 / .0); }
+[data-movimiento='full'] .dibujo:not(.vacio) .brillo { fill: url(#kg-barrido); }

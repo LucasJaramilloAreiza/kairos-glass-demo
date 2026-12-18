@@ -7,6 +7,8 @@ import Pasos from '../components/secciones/Pasos';
 import Cierre from '../components/secciones/Cierre';
 import Cobertura from '../components/secciones/Cobertura';
 import Contacto from '../components/secciones/Contacto';
+import Confianza from '../components/secciones/Confianza';
+import Preguntas from '../components/secciones/Preguntas';
 
 const titulo = 'Kairos Glass · Vidrio templado y aluminio en Bogotá';
 const descripcion =
@@ -30,8 +32,10 @@ export default function Inicio() {
       <Hero />
       <Servicios />
       <Pasos />
+      <Confianza />
       <Cierre />
       <Cobertura />
+      <Preguntas />
       <Contacto />
     </>
   );

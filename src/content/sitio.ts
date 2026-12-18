@@ -145,6 +145,33 @@ export const sitio = {
     { id: 'soacha', nombre: 'Soacha', x: 40, y: 85, lado: 'der' },
   ] satisfies Zona[],
 
+  // Confianza. Las razones salen del proceso y del material (no son promesas nuevas).
+  // Cifras y testimonios: SOLO datos reales de Nicolás. Mientras estén en POR-DEFINIR o vacíos, no se muestran.
+  confianza: {
+    razones: [
+      { titulo: 'Propuesta clara por escrito', texto: 'La cotización llega por chat con el alcance, los materiales y los tiempos previstos, para que decida con calma.' },
+      { titulo: 'Medidas verificadas antes de fabricar', texto: 'Con la propuesta aprobada visitamos la obra y confirmamos cada medida antes de cortar el vidrio.' },
+      { titulo: 'Vidrio templado de seguridad', texto: 'El templado resiste mucho más que el vidrio común y, si se rompe, se fragmenta en trozos pequeños sin filos cortantes.' },
+      { titulo: 'Bogotá y 10 municipios', texto: 'Atendemos obras en Bogotá y la Sabana. Si su obra queda en otro lugar, consulte la disponibilidad.' },
+    ],
+    cifras: [
+      { valor: 'POR-DEFINIR-ANOS', etiqueta: 'años de experiencia' },
+      { valor: 'POR-DEFINIR-OBRAS', etiqueta: 'obras entregadas' },
+      { valor: 'POR-DEFINIR-GARANTIA', etiqueta: 'de garantía en la instalación' },
+    ],
+    // { texto: '…', autor: 'Nombre real con permiso', lugar: 'Chía', servicio: 'banos' }
+    testimonios: [] as { texto: string; autor: string; lugar: string }[],
+  },
+
+  // Preguntas frecuentes. Respuestas neutras: nada que Nicolás no haya confirmado (precios, plazos, garantía).
+  preguntas: [
+    { id: 'precio', p: '¿Cuánto cuesta un trabajo en vidrio templado?', r: 'Depende de las medidas, el tipo y el espesor del vidrio, los perfiles y los herrajes. Envíe fotos y medidas aproximadas por WhatsApp y le respondemos con una propuesta detallada.' },
+    { id: 'medidas', p: '¿Necesito tener las medidas exactas?', r: 'No. Para cotizar bastan medidas aproximadas o una foto. Las medidas exactas las tomamos en obra cuando usted aprueba la propuesta, antes de fabricar.' },
+    { id: 'templado', p: '¿Qué diferencia hay entre el vidrio templado y el común?', r: 'El templado pasa por un tratamiento térmico que lo hace mucho más resistente a golpes y cambios de temperatura. Si se rompe, se deshace en fragmentos pequeños, por eso se usa en duchas, barandas y puertas.' },
+    { id: 'tiempos', p: '¿Cuánto se demora la instalación?', r: 'Depende del trabajo y del vidrio. La propuesta indica los tiempos previstos de fabricación e instalación antes de que usted apruebe.' },
+    { id: 'zona', p: '¿Atienden en mi municipio?', r: 'Atendemos Bogotá, Chía, Cajicá, Cota, Zipaquirá, La Calera, Sopó, Funza, Mosquera, Tenjo y Soacha. Si su obra queda en otro lugar, escríbanos y revisamos la disponibilidad.' },
+  ],
+
   titular: {
     razonSocial: 'POR-DEFINIR-TITULAR',
     nit: 'POR-DEFINIR-NIT',
@@ -158,6 +185,10 @@ export type IdServicio = (typeof sitio.servicios)[number]['id'];
 export type IdZona = (typeof sitio.zonas)[number]['id'];
 
 /** Muestra «Por definir» en lugar de un marcador. */
+export function definido(valor: string): boolean {
+  return !valor.startsWith('POR-DEFINIR');
+}
+
 export function mostrar(valor: string): string {
   return valor.startsWith('POR-DEFINIR') ? POR_DEFINIR : valor;
 }

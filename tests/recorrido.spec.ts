@@ -159,3 +159,36 @@ test('con movimiento reducido todo se ve y el modo queda en soft', async ({ brow
   await expect(p.getByRole('button', { name: 'Activar animaciones' })).toBeVisible();
   await ctx.close();
 });
+
+test('medidas con dibujo a escala: van al mensaje y al panel solo como franja de área', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Cotizar una división' }).click();
+  await page.locator('#f-zona').selectOption('chia');
+  await page.getByLabel('Ancho (cm)').fill('120');
+  await page.getByLabel('Alto (cm)').fill('190');
+  await page.getByLabel('Alto (cm)').blur();
+  await expect(page.locator('.medidas .nota')).toContainText('2,28 m²');
+  await expect(page.getByRole('img', { name: /120 por 190 centímetros/ })).toBeVisible();
+  await expect(page.locator('.burbuja')).toContainText('Medidas aproximadas: 120 × 190 cm (2,28 m²).');
+  const eventos = await page.evaluate(() => localStorage.getItem('kg-eventos') ?? '');
+  expect(eventos).toContain('"rango":"1-3m2"');
+  expect(eventos).not.toContain('120');
+  await page.getByLabel('Ancho (cm)').fill('5');
+  await expect(page.locator('.medidas .nota')).toContainText('entre 10 y 1500 cm');
+});
+
+test('preguntas frecuentes: abren sin perder el texto y se miden', async ({ page }) => {
+  await page.goto('/');
+  const p = page.locator('#preguntas details').filter({ hasText: '¿Necesito tener las medidas exactas?' });
+  await p.locator('summary').click();
+  await expect(p.locator('p')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('kg-eventos') ?? '')).toContain('"id":"medidas"');
+});
+
+test('en celular el formulario aparece antes de los datos de contacto', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil');
+  await page.goto('/');
+  const form = await page.locator('#contacto form').boundingBox();
+  const datos = await page.locator('#contacto .datos').boundingBox();
+  expect(form!.y).toBeLessThan(datos!.y);
+});
