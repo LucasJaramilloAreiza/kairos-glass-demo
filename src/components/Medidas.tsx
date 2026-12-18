@@ -6,6 +6,9 @@ import { useId } from 'react';
  * el espacio, y las medidas viajan en el mensaje de WhatsApp. Las exactas se toman en obra.
  */
 
+/** Silueta de pie de 100 unidades de alto, pies en y = 0 y centrada en x = 0 (se escala a 1,70 m). */
+const SILUETA = 'M-2.6 -85.5 L-4 -83.6 L-7.5 -82.6 L-11 -81.4 L-13 -80 L-14.2 -77.5 L-14.8 -73 L-15.6 -64 L-16.2 -55.5 L-16.4 -51.5 L-15.6 -48.6 L-14.2 -47.8 L-13.2 -49.2 L-13.1 -52.5 L-12.6 -62 L-11.6 -70.5 L-10.9 -66 L-10.6 -58 L-10.4 -52 L-10.2 -47 L-9.4 -38 L-8.6 -27 L-8.1 -18 L-7.6 -8 L-7.5 -3 L-8.6 -1.2 L-8.4 0 L-2.6 0 L-2.4 -3 L-2.2 -10 L-1.9 -20 L-1.4 -32 L-0.7 -41 L0 -43 L0.7 -41 L1.4 -32 L1.9 -20 L2.2 -10 L2.4 -3 L2.6 0 L8.4 0 L8.6 -1.2 L7.5 -3 L7.6 -8 L8.1 -18 L8.6 -27 L9.4 -38 L10.2 -47 L10.4 -52 L10.6 -58 L10.9 -66 L11.6 -70.5 L12.6 -62 L13.1 -52.5 L13.2 -49.2 L14.2 -47.8 L15.6 -48.6 L16.4 -51.5 L16.2 -55.5 L15.6 -64 L14.8 -73 L14.2 -77.5 L13 -80 L11 -81.4 L7.5 -82.6 L4 -83.6 L2.6 -85.5 Z';
+
 export const MIN_CM = 10;
 export const MAX_CM = 1500;
 
@@ -106,16 +109,15 @@ function Dibujo({ servicio, ancho, alto, planta }: { servicio: string; ancho: nu
   const corrido = Math.max(0, (W - (74 + w + 52)) / 2);
   const x = 74 + corrido, y = suelo - base * k - h;
   const pH = persona * k, px = 34 + corrido;
-  const cabeza = pH * 0.075;
 
   return (
     <svg className={`dibujo${vacio ? ' vacio' : ''}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={desc}>
       <Defs />
       <line className="suelo" x1="8" y1={suelo} x2={W - 8} y2={suelo} />
-      {/* Persona de referencia (1,70 m) */}
-      <g className="persona">
-        <circle cx={px} cy={suelo - pH + cabeza} r={cabeza} />
-        <path d={`M${px} ${suelo - pH + cabeza * 2.2} v${pH * 0.42} M${px} ${suelo - pH * 0.42} l${-pH * 0.09} ${pH * 0.42} M${px} ${suelo - pH * 0.42} l${pH * 0.09} ${pH * 0.42} M${px - pH * 0.13} ${suelo - pH * 0.7} h${pH * 0.26}`} />
+      {/* Persona de referencia (1,70 m), silueta de escala como en un plano de arquitectura */}
+      <g className="persona" transform={`translate(${px} ${suelo}) scale(${pH / 100})`}>
+        <circle cx="0" cy="-92.6" r="6.6" />
+        <path d={SILUETA} />
       </g>
       {/* Vidrio */}
       <rect className={servicio === 'espejos' ? 'espejo' : 'vidrio'} x={x} y={y} width={w} height={h} rx={servicio === 'espejos' ? 6 : 2} />

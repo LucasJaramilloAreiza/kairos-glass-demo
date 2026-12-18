@@ -19,7 +19,7 @@ test('la portada tiene las secciones, una tarjeta por servicio y las 11 zonas de
   await expect(page.locator('.tarjeta .enlace-cta')).toHaveCount(sitio.servicios.length);
   await expect(page.locator('.lamina')).toHaveCount(4);
   await expect(page.locator('.municipios a')).toHaveText(ZONAS);
-  await expect(page.locator('.mapa .punto')).toHaveCount(11);
+  await expect(page.locator('.mapa .muni')).toHaveCount(11);
   await expect(page.locator('#f-zona option')).toHaveText(['Elija una opción', ...ZONAS, 'Otro lugar']);
   await expect(page.getByText('Madrid')).toHaveCount(0);
 });
@@ -58,7 +58,7 @@ test('prueba de aceptación: «Cotizar una división» en Soacha muestra el mens
 test('tocar una zona del mapa abre el formulario con esa zona y conserva el servicio', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Cotizar ventanas' }).click();
-  await page.locator('.mapa .punto', { hasText: 'Tenjo' }).click();
+  await page.getByRole('link', { name: 'Cotizar en Tenjo' }).click();
   await expect(page.locator('#f-zona')).toHaveValue('tenjo');
   await expect(page.locator('#f-servicio')).toHaveValue('ventaneria');
   await expect(page.locator('.burbuja')).toContainText('Quisiera cotizar ventanas de aluminio en Tenjo.');

@@ -165,26 +165,22 @@ h1, h2, h3 { font-family: var(--f-titulo); letter-spacing: -0.02em; }
 .mapa svg { width: 100%; height: auto; display: block; overflow: visible; }
 .luz-a { stop-color: rgb(var(--vidrio-rgb) / .16); }
 .luz-b { stop-color: rgb(var(--vidrio-rgb) / 0); }
-.mapa-sabana { fill: var(--superficie-2); stroke: var(--borde-fuerte); stroke-width: .3; stroke-dasharray: 1.2 1; }
-.cerros { fill: url(#cerro); stroke: var(--borde-fuerte); stroke-width: .25; }
-.cerro-linea { stroke: var(--borde-fuerte); stroke-width: .5; }
-.rio { fill: none; stroke: rgb(var(--vidrio-rgb) / .55); stroke-width: .7; stroke-linecap: round; }
-.ciudad { fill: rgb(var(--vidrio-rgb) / .1); stroke: rgb(var(--vidrio-rgb) / .35); stroke-width: .3; }
-.vias path { fill: none; stroke: var(--borde-fuerte); stroke-width: .55; stroke-linecap: round; stroke-linejoin: round; }
-.mapa-rot { font: 500 2.4px var(--f-texto); fill: var(--mapa-texto); letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
-.norte { font: 600 3px var(--f-titulo); fill: var(--mapa-texto); }
+.mapa-vecinos { fill: none; stroke: var(--borde); stroke-width: 1.4; stroke-linejoin: round; }
+.muni { cursor: pointer; outline: none; }
+.muni path { fill: rgb(var(--vidrio-rgb) / .07); stroke: rgb(var(--vidrio-rgb) / .55); stroke-width: 2; stroke-linejoin: round; transition: fill var(--dur) var(--ease), stroke var(--dur) var(--ease); }
+.muni.principal path { fill: rgb(var(--vidrio-rgb) / .14); }
+.muni.encima path, .muni:focus-visible path { fill: rgb(var(--vidrio-rgb) / .26); stroke: var(--acento-texto); }
+.muni:focus-visible path { stroke-width: 4; }
+.muni.activa path { fill: rgb(var(--vidrio-rgb) / .42); stroke: var(--acento-texto); stroke-width: 3; }
+.mapa-nombres { pointer-events: none; }
+.nombre circle { fill: var(--acento-texto); stroke: var(--fondo); stroke-width: 3; }
+.nombre.principal circle { fill: var(--texto); }
+.nombre text { font: 500 30px var(--f-texto); fill: var(--mapa-texto); paint-order: stroke; stroke: var(--fondo); stroke-width: 7px; stroke-linejoin: round; transition: fill var(--dur) var(--ease); }
+.nombre.principal text { font: 600 40px var(--f-titulo); fill: var(--texto); }
+.nombre.encima text, .nombre.activa text { fill: var(--texto); font-weight: 600; }
+@media (max-width: 639px) { .nombre text { font-size: 42px; stroke-width: 9px; } .nombre.principal text { font-size: 52px; } .nombre circle { r: 9px; } }
+.norte text { font: 600 28px var(--f-titulo); fill: var(--mapa-texto); }
 .norte-flecha { fill: var(--mapa-texto); }
-.punto { cursor: pointer; outline: none; }
-.punto-area { fill: transparent; }
-.punto-halo { fill: var(--halo); opacity: 0; transition: opacity var(--dur) var(--ease); }
-.punto circle:not(.punto-area):not(.punto-halo) { fill: var(--acento-texto); transition: r var(--dur) var(--ease); }
-.punto.principal circle:not(.punto-area):not(.punto-halo) { fill: var(--texto); }
-.punto text { font: 500 3.3px var(--f-texto); fill: var(--mapa-texto); paint-order: stroke; stroke: var(--fondo); stroke-width: .9px; stroke-linejoin: round; transition: fill var(--dur) var(--ease); }
-.punto.principal text { fill: var(--texto); font-weight: 600; font-size: 3.8px; }
-.punto:hover .punto-halo, .punto:focus-visible .punto-halo, .punto.activa .punto-halo { opacity: 1; }
-.punto:hover text, .punto:focus-visible text, .punto.activa text { fill: var(--texto); font-weight: 600; }
-.punto:focus-visible .punto-halo { stroke: var(--acento-texto); stroke-width: .4; }
-@media (max-width: 639px) { .punto text { font-size: 3.9px; } .punto.principal text { font-size: 4.3px; } }
 .mapa figcaption { margin-top: .5rem; font-size: .76rem; color: var(--texto-suave); text-align: right; }
 
 /* Contacto */
@@ -396,7 +392,7 @@ h1, h2, h3 { font-family: var(--f-titulo); letter-spacing: -0.02em; }
 .dibujo { width: 100%; height: auto; max-height: 12rem; display: block; color: var(--acento-texto); border-radius: var(--radio-s); border: 1px solid var(--borde);
   background: radial-gradient(80% 90% at 70% 20%, rgb(var(--vidrio-rgb) / .10), transparent 70%), var(--campo); }
 .dibujo .suelo { stroke: var(--borde-fuerte); stroke-width: 1; }
-.dibujo .persona { fill: none; stroke: var(--texto-suave); stroke-width: 1.4; stroke-linecap: round; }
+.dibujo .persona { fill: var(--texto-suave); opacity: .55; stroke: none; }
 .dibujo .vidrio { fill: rgb(var(--vidrio-rgb) / .16); stroke: var(--acento-texto); stroke-width: 1.2; transition: all 360ms var(--ease); }
 .dibujo .espejo { fill: url(#kg-espejo); stroke: var(--texto-suave); stroke-width: 1.4; transition: all 360ms var(--ease); }
 .dibujo .marco { fill: none; stroke: var(--texto); stroke-width: 2.2; }

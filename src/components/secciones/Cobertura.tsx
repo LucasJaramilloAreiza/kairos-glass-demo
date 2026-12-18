@@ -1,13 +1,15 @@
-import type { MouseEvent } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { sitio } from '../../content/sitio';
+import { mapa } from '../../content/mapa';
 import { elegirZona, useSeleccion } from '../../lib/seleccion';
 
 /**
- * Croquis de Bogotá y la Sabana (SVG propio, sin API de mapas): cerros orientales, río Bogotá y vías
- * principales. Tocar una zona abre el formulario con esa zona elegida. No está a escala.
+ * Mapa de Bogotá y la Sabana con los límites reales de los municipios (DANE, MGN 2018), en SVG propio:
+ * sin API de mapas ni teselas externas. Tocar un municipio abre el formulario con esa zona elegida.
  */
 export default function Cobertura() {
   const { zona } = useSeleccion();
+  const [encima, setEncima] = useState('');
   const elegir = (id: string, lugar: string) => (e: MouseEvent) => { e.preventDefault(); elegirZona(id, lugar); };
 
   return (
@@ -31,58 +33,46 @@ export default function Cobertura() {
         </p>
       </div>
       <figure className="mapa" data-aparecer>
-        <svg viewBox="0 0 100 100" role="group" aria-labelledby="mapa-titulo">
-          <title id="mapa-titulo">Croquis de Bogotá y la Sabana con las 11 zonas donde trabajamos</title>
+        <svg viewBox={`0 0 ${mapa.ancho} ${mapa.alto}`} role="group" aria-labelledby="mapa-titulo">
+          <title id="mapa-titulo">Mapa de Bogotá y la Sabana con los 11 municipios donde trabajamos</title>
           <defs>
-            <pattern id="cerro" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-              <line x1="0" y1="0" x2="0" y2="2.4" className="cerro-linea" />
-            </pattern>
-            <radialGradient id="mapa-luz" cx="55%" cy="58%" r="55%">
+            <radialGradient id="mapa-luz" cx="45%" cy="55%" r="65%">
               <stop offset="0" className="luz-a" />
               <stop offset="1" className="luz-b" />
             </radialGradient>
           </defs>
-          <rect width="100" height="100" fill="url(#mapa-luz)" />
-          <path className="mapa-sabana" d="M8 50 C 10 26, 26 4, 46 2 C 66 1, 84 14, 88 38 C 92 62, 82 92, 56 96 C 30 99, 6 80, 8 50 Z" />
-          {/* Cerros orientales */}
-          <path className="cerros" d="M62 0 L70 0 L71 22 L69 40 L70 58 L68 78 L71 100 L63 100 L61 80 L63 60 L62 40 L64 22 Z" />
-          <text className="mapa-rot" x="72.5" y="66" transform="rotate(84 72.5 66)">Cerros Orientales</text>
-          {/* Río Bogotá */}
-          <path className="rio" d="M38 0 C 36 15, 40 25, 36 38 S 29 55, 31 70 S 29 90, 25 100" />
-          <text className="mapa-rot" x="17" y="86" transform="rotate(-72 17 86)">Río Bogotá</text>
-          {/* Mancha urbana de Bogotá */}
-          <path className="ciudad" d="M50 54 C 54 50, 61 51, 62 56 C 63 62, 62 70, 57 74 C 52 76, 47 71, 48 64 C 48 60, 47 57, 50 54 Z" />
-          {/* Vías principales */}
-          <g className="vias">
-            <path d="M56 56 L52 45 L49 34 L51 23 L45 9" />
-            <path d="M54 58 L41 43 L32 31" />
-            <path d="M52 64 L30 53 L24 62" />
-            <path d="M54 70 L40 85" />
-            <path d="M61 57 L76 46" />
-            <path d="M51 28 L66 26" />
-          </g>
+          <rect width={mapa.ancho} height={mapa.alto} fill="url(#mapa-luz)" />
+          <path className="mapa-vecinos" d={mapa.contexto} />
           {sitio.zonas.map((z) => {
-            const der = z.lado === 'der';
-            const principal = z.id === 'bogota';
+            const m = mapa.zonas[z.id];
+            if (!m) return null;
             return (
-              <a
-                key={z.id}
-                href="#contacto"
-                className={`punto${principal ? ' principal' : ''}${zona === z.id ? ' activa' : ''}`}
-                aria-label={`Cotizar en ${z.nombre}`}
-                onClick={elegir(z.id, 'mapa')}
-              >
-                <circle className="punto-area" cx={z.x} cy={z.y} r="5" />
-                <circle className="punto-halo" cx={z.x} cy={z.y} r={principal ? 3.6 : 2.6} />
-                <circle cx={z.x} cy={z.y} r={principal ? 1.9 : 1.25} />
-                <text x={der ? z.x + 3.2 : z.x - 3.2} y={z.y + 1.2} textAnchor={der ? 'start' : 'end'}>{z.nombre}</text>
+              <a key={z.id} href="#contacto" aria-label={`Cotizar en ${z.nombre}`} onClick={elegir(z.id, 'mapa')}
+                onMouseEnter={() => setEncima(z.id)} onMouseLeave={() => setEncima('')} onFocus={() => setEncima(z.id)} onBlur={() => setEncima('')}
+                className={`muni${z.id === 'bogota' ? ' principal' : ''}${zona === z.id ? ' activa' : ''}${encima === z.id ? ' encima' : ''}`}>
+                <path d={m.d} />
               </a>
             );
           })}
-          <text className="norte" x="93" y="9" textAnchor="middle">N</text>
-          <path className="norte-flecha" d="M93 11 L91.4 15 L93 14 L94.6 15 Z" />
+          {/* Nombres encima de todos los municipios para que ningún borde los tape. */}
+          <g className="mapa-nombres" aria-hidden="true">
+            {sitio.zonas.map((z) => {
+              const m = mapa.zonas[z.id];
+              if (!m) return null;
+              return (
+                <g key={z.id} className={`nombre${z.id === 'bogota' ? ' principal' : ''}${zona === z.id ? ' activa' : ''}${encima === z.id ? ' encima' : ''}`}>
+                  <circle cx={m.x} cy={m.y} r={z.id === 'bogota' ? 11 : 7} />
+                  <text x={m.x} y={m.y + (z.id === 'bogota' ? 46 : 38)} textAnchor="middle">{z.nombre}</text>
+                </g>
+              );
+            })}
+          </g>
+          <g className="norte" transform={`translate(${mapa.ancho - 60} 70)`}>
+            <path className="norte-flecha" d="M0 -34 L-14 6 L0 -4 L14 6 Z" />
+            <text y="34" textAnchor="middle">N</text>
+          </g>
         </svg>
-        <figcaption>Croquis ilustrativo · no está a escala</figcaption>
+        <figcaption>Límites municipales: DANE, MGN 2018 · toque un municipio para cotizar</figcaption>
       </figure>
     </section>
   );
