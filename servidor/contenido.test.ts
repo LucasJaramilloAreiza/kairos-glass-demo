@@ -57,6 +57,11 @@ describe('sanearContenido', () => {
     const pasos = sanearContenido({ pasos: [{ titulo: 'Hola', texto: '' }, {}, {}, {}] }).pasos;
     expect(pasos?.[0]).toEqual({ titulo: 'Hola', texto: '' });
     expect(combinar({ version: 1, pasos }).pasos[0].texto).toBe(sitioBase.pasos[0].texto);
+    const pag = sanearContenido({ servicios: { banos: { pagina: { tipos: [{ nombre: 'Plegable', texto: 'Hojas que se pliegan.' }, { nombre: '', texto: 'x' }], acabados: ['Negro', ''], basura: 1 } } } });
+    expect(pag.servicios?.banos.pagina).toEqual({ tipos: [{ nombre: 'Plegable', texto: 'Hojas que se pliegan.' }], acabados: ['Negro'] });
+    const web = combinar(pag).servicios.find((x) => x.id === 'banos')!;
+    expect(web.detalle?.tipos).toEqual([{ nombre: 'Plegable', texto: 'Hojas que se pliegan.' }]);
+    expect(web.detalle?.especificaciones.length).toBeGreaterThan(0);
   });
 });
 

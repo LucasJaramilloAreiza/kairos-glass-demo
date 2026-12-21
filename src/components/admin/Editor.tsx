@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { combinar, sitioBase, src } from '../../content/sitio';
 import {
   ANCHOS_PANEL, LIMITES, MAX_BYTES_FOTO, MAX_FOTOS_SERVICIO, correoValido, extension, normalizarWhatsapp, sanearContenido, whatsappValido,
-  type Contenido, type FotoSubida, type ServicioEditable,
+  MAX_LISTA, type Contenido, type FotoSubida, type PaginaEditable, type ServicioEditable,
 } from '../../content/editable';
+import { detalleServicios } from '../../content/detalle-servicios';
 import { remoto } from '../../lib/medicion';
 
 /**
@@ -367,6 +368,7 @@ export default function Editor({ seccion, irA }: { seccion: SeccionEditor; irA: 
                   </li>
                 )}
               </ul>
+              <PaginaServicio id={base.id} pagina={e.pagina} cambiar={(f) => setServicio(base.id, (x) => { f(x.pagina ??= {}); })} />
             </article>
           );
         })}
@@ -475,6 +477,106 @@ function Pendientes({ c, vista, irA }: { c: Contenido; vista: ReturnType<typeof 
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Página propia del servicio: lo que se ve en /servicios/<id>/. Muestra lo de fábrica hasta que se edite. */
+function PaginaServicio({ id, pagina, cambiar }: { id: string; pagina: PaginaEditable | undefined; cambiar: (f: (p: PaginaEditable) => void) => void }) {
+  const d = detalleServicios[id];
+  if (!d) return null;
+  return (
+    <section className="editor-pagina" aria-label="Página del servicio">
+      <div className="editor-pagina-cab">
+        <div>
+          <p className="editor-sub">Página del servicio</p>
+          <p className="texto-suave editor-nota">Lo que se ve al tocar «Ver tipos y especificaciones». Cada lista empieza con los textos de fábrica.</p>
+        </div>
+        <a className="btn btn-borde btn-chico" href={`/servicios/${id}/`} target="_blank" rel="noopener">Ver página ↗</a>
+      </div>
+      <Campo etiqueta="Texto de entrada" valor={pagina?.entrada ?? ''} ejemplo={d.entrada} max={LIMITES.texto} largo onCambio={(v) => cambiar((p) => { p.entrada = v; })} />
+      <ListaPares titulo="Tipos" nombreItem="tipo" items={pagina?.tipos ?? d.tipos} max={MAX_LISTA.tipos} editado={!!pagina?.tipos}
+        campos={[{ k: 'nombre', etiqueta: 'Nombre', max: LIMITES.corto }, { k: 'texto', etiqueta: 'Descripción', max: LIMITES.titulo * 2, largo: true }]}
+        onCambio={(l) => cambiar((p) => { p.tipos = l; })} onRestablecer={() => cambiar((p) => { delete p.tipos; })} />
+      <ListaPares titulo="Ficha técnica" nombreItem="dato" items={pagina?.especificaciones ?? d.especificaciones} max={MAX_LISTA.especificaciones} editado={!!pagina?.especificaciones}
+        campos={[{ k: 'dato', etiqueta: 'Dato', max: LIMITES.corto }, { k: 'valor', etiqueta: 'Valor', max: LIMITES.titulo }]}
+        onCambio={(l) => cambiar((p) => { p.especificaciones = l; })} onRestablecer={() => cambiar((p) => { delete p.especificaciones; })} />
+      <div className="editor-fila">
+        <ListaFrases titulo="Acabados y colores" items={pagina?.acabados ?? d.acabados} max={MAX_LISTA.acabados} editado={!!pagina?.acabados}
+          onCambio={(l) => cambiar((p) => { p.acabados = l; })} onRestablecer={() => cambiar((p) => { delete p.acabados; })} />
+        <ListaFrases titulo="Dónde se usa" items={pagina?.usos ?? d.usos} max={MAX_LISTA.usos} editado={!!pagina?.usos}
+          onCambio={(l) => cambiar((p) => { p.usos = l; })} onRestablecer={() => cambiar((p) => { delete p.usos; })} />
+      </div>
+      <ListaPares titulo="Preguntas del servicio" nombreItem="pregunta" items={pagina?.preguntas ?? d.preguntas} max={MAX_LISTA.preguntas} editado={!!pagina?.preguntas}
+        campos={[{ k: 'p', etiqueta: 'Pregunta', max: LIMITES.titulo }, { k: 'r', etiqueta: 'Respuesta', max: LIMITES.respuesta, largo: true }]}
+        onCambio={(l) => cambiar((p) => { p.preguntas = l; })} onRestablecer={() => cambiar((p) => { delete p.preguntas; })} />
+    </section>
+  );
+}
+
+interface CampoPar<K extends string> { k: K; etiqueta: string; max: number; largo?: boolean }
+
+function ListaPares<K extends string>({ titulo, nombreItem, items, campos, max, editado, onCambio, onRestablecer }: {
+  titulo: string; nombreItem: string; items: Record<K, string>[]; campos: CampoPar<K>[]; max: number; editado: boolean;
+  onCambio: (l: Record<K, string>[]) => void; onRestablecer: () => void;
+}) {
+  const poner = (i: number, k: K, v: string) => onCambio(items.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const mover = (i: number, d: number) => { const l = [...items]; [l[i], l[i + d]] = [l[i + d], l[i]]; onCambio(l); };
+  return (
+    <fieldset className="editor-lista">
+      <legend>{titulo} <small>{items.length}/{max}</small></legend>
+      {editado && <button type="button" className="btn btn-t btn-chico editor-restablecer" onClick={onRestablecer}>Volver a los de fábrica</button>}
+      <ol>
+        {items.map((x, i) => (
+          <li key={i}>
+            <div className="editor-lista-campos">
+              {campos.map((c) => (
+                <label key={c.k} className="editor-mini">
+                  <span>{c.etiqueta}</span>
+                  {c.largo
+                    ? <textarea rows={2} value={x[c.k]} maxLength={c.max} onChange={(e) => poner(i, c.k, e.target.value)} />
+                    : <input value={x[c.k]} maxLength={c.max} onChange={(e) => poner(i, c.k, e.target.value)} />}
+                </label>
+              ))}
+            </div>
+            <div className="editor-lista-acc">
+              <button type="button" className="btn btn-t btn-chico" disabled={i === 0} aria-label={`Subir ${nombreItem} ${i + 1}`} onClick={() => mover(i, -1)}>↑</button>
+              <button type="button" className="btn btn-t btn-chico" disabled={i === items.length - 1} aria-label={`Bajar ${nombreItem} ${i + 1}`} onClick={() => mover(i, 1)}>↓</button>
+              <button type="button" className="btn btn-t btn-chico" aria-label={`Quitar ${nombreItem} ${i + 1}`} onClick={() => onCambio(items.filter((_, j) => j !== i))}>Quitar</button>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {items.length < max && (
+        <button type="button" className="btn btn-borde btn-chico" onClick={() => onCambio([...items, Object.fromEntries(campos.map((c) => [c.k, ''])) as Record<K, string>])}>
+          + Agregar {nombreItem}
+        </button>
+      )}
+    </fieldset>
+  );
+}
+
+function ListaFrases({ titulo, items, max, editado, onCambio, onRestablecer }: {
+  titulo: string; items: string[]; max: number; editado: boolean; onCambio: (l: string[]) => void; onRestablecer: () => void;
+}) {
+  const [nuevo, setNuevo] = useState('');
+  const agregar = () => { const t = nuevo.trim(); if (t && items.length < max) { onCambio([...items, t]); setNuevo(''); } };
+  return (
+    <fieldset className="editor-lista">
+      <legend>{titulo} <small>{items.length}/{max}</small></legend>
+      {editado && <button type="button" className="btn btn-t btn-chico editor-restablecer" onClick={onRestablecer}>Volver a los de fábrica</button>}
+      <ul className="editor-chips">
+        {items.map((x, i) => (
+          <li key={`${x}-${i}`}>{x}<button type="button" aria-label={`Quitar ${x}`} onClick={() => onCambio(items.filter((_, j) => j !== i))}>×</button></li>
+        ))}
+      </ul>
+      {items.length < max && (
+        <div className="editor-agregar">
+          <input value={nuevo} maxLength={60} placeholder="Escriba y presione Enter" aria-label={`Agregar a ${titulo}`}
+            onChange={(e) => setNuevo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } }} />
+          <button type="button" className="btn btn-borde btn-chico" onClick={agregar}>Agregar</button>
+        </div>
+      )}
+    </fieldset>
   );
 }
 

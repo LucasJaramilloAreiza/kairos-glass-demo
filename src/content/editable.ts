@@ -30,7 +30,21 @@ export interface ServicioEditable {
   /** Oculta la imagen de referencia que trae la web y deja solo las fotos subidas. */
   sinFotoBase?: boolean;
   fotos?: FotoSubida[];
+  /** Página propia del servicio (/servicios/<id>/). Una lista guardada reemplaza a la de fábrica. */
+  pagina?: PaginaEditable;
 }
+
+export interface PaginaEditable {
+  entrada?: string;
+  tipos?: { nombre: string; texto: string }[];
+  especificaciones?: { dato: string; valor: string }[];
+  acabados?: string[];
+  usos?: string[];
+  preguntas?: { p: string; r: string }[];
+}
+
+/** Cuántos elementos admite cada lista de la página de un servicio. */
+export const MAX_LISTA = { tipos: 8, especificaciones: 12, acabados: 16, usos: 10, preguntas: 8 } as const;
 
 export interface Contenido {
   version: 1;
@@ -86,6 +100,35 @@ export function correoValido(x: string): boolean {
   return /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,}$/i.test(x);
 }
 
+function pares<A extends string, B extends string>(x: unknown, a: A, b: B, maxA: number, maxB: number, n: number): Record<A | B, string>[] | undefined {
+  if (!Array.isArray(x)) return undefined;
+  const l = x.slice(0, n).map((v) => {
+    const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+    return { [a]: texto(o[a], maxA) ?? '', [b]: texto(o[b], maxB) ?? '' } as Record<A | B, string>;
+  }).filter((v) => v[a] && v[b]);
+  return l.length ? l : undefined;
+}
+
+function frases(x: unknown, max: number, n: number): string[] | undefined {
+  if (!Array.isArray(x)) return undefined;
+  const l = x.slice(0, n).map((v) => texto(v, max)).filter((v): v is string => !!v);
+  return l.length ? l : undefined;
+}
+
+function sanearPagina(x: unknown): PaginaEditable | undefined {
+  if (!x || typeof x !== 'object') return undefined;
+  const o = x as Record<string, unknown>;
+  const p: PaginaEditable = {
+    entrada: texto(o.entrada, LIMITES.texto),
+    tipos: pares(o.tipos, 'nombre', 'texto', LIMITES.corto, LIMITES.titulo * 2, MAX_LISTA.tipos),
+    especificaciones: pares(o.especificaciones, 'dato', 'valor', LIMITES.corto, LIMITES.titulo, MAX_LISTA.especificaciones),
+    acabados: frases(o.acabados, LIMITES.cta, MAX_LISTA.acabados),
+    usos: frases(o.usos, LIMITES.corto, MAX_LISTA.usos),
+    preguntas: pares(o.preguntas, 'p', 'r', LIMITES.titulo, LIMITES.respuesta, MAX_LISTA.preguntas),
+  };
+  return Object.values(p).some(Boolean) ? p : undefined;
+}
+
 /** Limpia lo que llega del panel. Lo que no cumple se descarta en silencio. */
 export function sanearContenido(x: unknown): Contenido {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
@@ -135,6 +178,7 @@ export function sanearContenido(x: unknown): Contenido {
         visible: e.visible === false ? false : undefined,
         sinFotoBase: e.sinFotoBase === true ? true : undefined,
         fotos: fotos.length ? fotos : undefined,
+        pagina: sanearPagina(e.pagina),
       };
     }
     c.servicios = servicios;

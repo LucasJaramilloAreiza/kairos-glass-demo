@@ -12,6 +12,7 @@
  * y se aplica encima de estos valores con combinar().
  */
 
+import { detalleServicios, type DetalleServicio } from './detalle-servicios';
 import remoto from './contenido.json' with { type: 'json' };
 import { type Contenido } from './editable';
 
@@ -209,6 +210,8 @@ export interface ServicioWeb extends Servicio {
   id: IdServicio;
   /** Fotos del carrusel: la de referencia (si no se ocultó) y las subidas desde el panel. */
   fotos: Foto[];
+  /** Página propia del servicio: lo de fábrica (detalle-servicios.ts) con lo editado en el panel. */
+  detalle: DetalleServicio | null;
 }
 
 /** Aplica el contenido publicado desde el panel sobre los valores de fábrica. */
@@ -228,6 +231,15 @@ export function combinar(c: Contenido) {
       confirmado: s.confirmado,
       visible: e.visible !== false,
       fotos: [...(e.sinFotoBase || !s.foto ? [] : [s.foto]), ...subidas],
+      detalle: detalleServicios[s.id] ? {
+        ...detalleServicios[s.id],
+        entrada: e.pagina?.entrada || detalleServicios[s.id].entrada,
+        tipos: e.pagina?.tipos ?? detalleServicios[s.id].tipos,
+        especificaciones: e.pagina?.especificaciones ?? detalleServicios[s.id].especificaciones,
+        acabados: e.pagina?.acabados ?? detalleServicios[s.id].acabados,
+        usos: e.pagina?.usos ?? detalleServicios[s.id].usos,
+        preguntas: e.pagina?.preguntas ?? detalleServicios[s.id].preguntas,
+      } : null,
     } as ServicioWeb & { visible: boolean };
   });
   return {

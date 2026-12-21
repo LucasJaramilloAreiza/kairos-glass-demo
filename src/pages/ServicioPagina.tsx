@@ -1,7 +1,6 @@
 import { Head } from 'vite-react-ssg';
 import { Link } from 'react-router-dom';
 import { sitio } from '../content/sitio';
-import { detalleServicios } from '../content/detalle-servicios';
 import { registrar } from '../lib/medicion';
 import Carrusel from '../components/Carrusel';
 import NoEncontrada from './NoEncontrada';
@@ -12,12 +11,12 @@ import NoEncontrada from './NoEncontrada';
  */
 export default function ServicioPagina({ id }: { id: string }) {
   const s = sitio.servicios.find((x) => x.id === id);
-  const d = detalleServicios[id];
+  const d = s?.detalle;
   if (!s || !d) return <NoEncontrada />;
   const url = `${sitio.url}/servicios/${id}/`;
   const titulo = `${d.tituloSeo} · ${sitio.nombre}`;
   const cotizar = `/?servicio=${id}#contacto`;
-  const otros = sitio.servicios.filter((x) => x.id !== id && detalleServicios[x.id]);
+  const otros = sitio.servicios.filter((x) => x.id !== id && x.detalle);
   const ld = [
     {
       '@context': 'https://schema.org', '@type': 'Service', name: s.titulo, description: d.descripcion, url,

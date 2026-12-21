@@ -270,3 +270,19 @@ test('página de servicio: especificaciones y botón que llega al formulario con
   await expect(page.locator('#f-servicio')).toHaveValue('banos');
   await expect(page.locator('#f-zona')).toBeFocused();
 });
+
+test('editor: la página de cada servicio se edita desde el panel', async ({ page }) => {
+  await page.goto('/admin/#editar/servicios');
+  const tipos = page.locator('fieldset', { hasText: 'Tipos' });
+  await tipos.getByRole('button', { name: '+ Agregar tipo' }).click();
+  await tipos.locator('li').last().getByLabel('Nombre').fill('Plegable');
+  await tipos.locator('li').last().getByLabel('Descripción').fill('Hojas que se pliegan contra la pared.');
+  const acabados = page.locator('fieldset', { hasText: 'Acabados y colores' });
+  await acabados.getByRole('textbox').fill('Vidrio acanalado');
+  await acabados.getByRole('textbox').press('Enter');
+  await page.getByRole('button', { name: 'Guardar borrador' }).click();
+  await expect(page.locator('.editor-aviso')).toContainText('Borrador guardado');
+  const g = await page.evaluate(() => JSON.parse(localStorage.getItem('kg-contenido-borrador') ?? '{}'));
+  expect(g.servicios.banos.pagina.tipos.at(-1)).toEqual({ nombre: 'Plegable', texto: 'Hojas que se pliegan contra la pared.' });
+  expect(g.servicios.banos.pagina.acabados).toContain('Vidrio acanalado');
+});
