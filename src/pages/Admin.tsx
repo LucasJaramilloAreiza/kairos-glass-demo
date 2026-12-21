@@ -6,6 +6,7 @@ import { borrarEventos, escucharEventos, leerEventos, remoto, type Evento } from
 import SelectorTema from '../components/SelectorTema';
 // El editor solo lo baja quien abre «Editar la web»: no pesa en la página pública.
 const Editor = lazy(() => import('../components/admin/Editor'));
+import Historial from '../components/admin/Historial';
 
 /**
  * Panel de interacciones. Lee los eventos anónimos en vivo:
@@ -278,6 +279,8 @@ export default function Admin() {
       </section>
 
       <div className="admin-grid">
+        <Historial eventos={eventos} nuevo={nuevo} />
+
         <section className="tarjeta-admin ancho" aria-labelledby="t-embudo">
           <h2 id="t-embudo">Embudo de la visita a WhatsApp</h2>
           <ol className="embudo">

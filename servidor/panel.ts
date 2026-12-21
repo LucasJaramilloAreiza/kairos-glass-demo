@@ -230,7 +230,7 @@ export function sanear(x: unknown) {
   if (typeof o.e !== 'string' || !NOMBRES.has(o.e)) return null;
   const p: Record<string, string | number> = {};
   if (o.p && typeof o.p === 'object') {
-    for (const [k, v] of Object.entries(o.p as Record<string, unknown>).slice(0, 6)) {
+    for (const [k, v] of Object.entries(o.p as Record<string, unknown>).slice(0, 8)) {
       if (!VALOR.test(k)) continue;
       if (typeof v === 'number' && Number.isFinite(v)) p[k] = v;
       else if (typeof v === 'string' && VALOR.test(v)) p[k] = v;
@@ -257,8 +257,58 @@ export async function guardarEvento(req: Request, env: Entorno, pedir: typeof fe
   try { ev = sanear(JSON.parse(texto)); } catch { ev = null; }
   if (!ev) return json({ ok: false }, 400);
   try {
-    await redis(env, [['LPUSH', LISTA, JSON.stringify(ev)], ['LTRIM', LISTA, 0, MAX - 1]], pedir);
+    await redis(env, [['LPUSH', LISTA, JSON.stringify(ev)], ['LTRIM', LISTA, 0, MAX - 1], ...contadoresDelDia(ev)], pedir);
     return json({ ok: true });
+  } catch (e) {
+    return json({ ok: false, error: (e as Error).message }, 503);
+  }
+}
+
+// ───────────────────────── historial por día ─────────────────────────
+// La lista de eventos guarda solo los últimos 3000. Para ver semanas y meses (efecto de la pauta),
+// cada evento también suma en un contador del día (hora de Colombia), que dura 400 días.
+
+const DIA_MS = 86_400_000;
+const BOGOTA_MS = -5 * 3600_000;
+const DURACION_DIA = 400 * 86_400;
+export const claveDia = (fecha: string) => `kg:dia:${fecha}`;
+export const fechaBogota = (t: number) => new Date(t + BOGOTA_MS).toISOString().slice(0, 10);
+
+export function contadoresDelDia(ev: NonNullable<ReturnType<typeof sanear>>): (string | number)[][] {
+  const k = claveDia(fechaBogota(ev.t));
+  const sumar = (campo: string) => ['HINCRBY', k, campo, 1];
+  const c: (string | number)[][] = [];
+  const fuente = typeof ev.p.fuente === 'string' ? ev.p.fuente : 'directo';
+  if (ev.e === 'visita') {
+    c.push(sumar('vistas'));
+    if (ev.p.nueva === 1) {
+      c.push(sumar('visitas'), sumar(`f:${fuente}`), sumar(`d:${ev.d}`));
+      if (typeof ev.p.campana === 'string') c.push(sumar(`c:${ev.p.campana}`));
+    }
+  } else if (ev.e === 'whatsapp_click') {
+    c.push(sumar('whatsapp'), sumar(`wf:${fuente}`));
+  } else if (ev.e === 'quote_start') {
+    c.push(sumar('cotizaciones'));
+  }
+  if (c.length) c.push(['EXPIRE', k, DURACION_DIA]);
+  return c;
+}
+
+/** GET /api/resumen?dias=30 (con sesión): contadores de los últimos N días y de los N anteriores. */
+export async function leerResumen(req: Request, env: Entorno, pedir: typeof fetch = fetch): Promise<Response> {
+  if (!(await correoDeSesion(req, env))) return json({ ok: false, error: 'sesion' }, 401);
+  const n = Math.min(200, Math.max(1, Number(new URL(req.url).searchParams.get('dias')) || 30));
+  const hoy = Date.now();
+  const fechas = Array.from({ length: n * 2 }, (_, i) => fechaBogota(hoy - (n * 2 - 1 - i) * DIA_MS));
+  try {
+    const r = await redis(env, fechas.map((f) => ['HGETALL', claveDia(f)]), pedir);
+    const dias = fechas.map((fecha, i) => {
+      const plano = (r[i]?.result ?? []) as string[];
+      const datos: Record<string, number> = {};
+      for (let j = 0; j + 1 < plano.length; j += 2) datos[plano[j]] = Number(plano[j + 1]) || 0;
+      return { fecha, datos };
+    });
+    return json({ ok: true, dias });
   } catch (e) {
     return json({ ok: false, error: (e as Error).message }, 503);
   }

@@ -177,7 +177,8 @@ test('medidas con dibujo a escala: van al mensaje y al panel solo como franja de
   await expect(page.locator('.burbuja')).toContainText('Medidas aproximadas: 120 × 190 cm (2,28 m²).');
   const eventos = await page.evaluate(() => localStorage.getItem('kg-eventos') ?? '');
   expect(eventos).toContain('"rango":"1-3m2"');
-  expect(eventos).not.toContain('120');
+  // Ni las medidas ni sus valores (ojo: «120» puede aparecer dentro de una marca de tiempo).
+  expect(eventos).not.toMatch(/"(ancho|alto)"|:"?120"?[,}]/);
   await page.getByLabel('Ancho (cm)').fill('5');
   await expect(page.locator('.medidas .nota')).toContainText('entre 10 y 1500 cm');
 });
@@ -219,4 +220,23 @@ test('editor del panel: valida el WhatsApp y guarda el borrador (modo local)', a
   const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('kg-contenido-borrador') ?? '{}'));
   expect(guardado.contacto.whatsapp).toBe('573000000002');
   expect(guardado.portada.destacado).toBe('a su medida');
+});
+
+test('panel: historial por día y de dónde llegan las visitas (utm de Instagram)', async ({ context }) => {
+  const web = await context.newPage();
+  await web.goto('/?utm_source=instagram&utm_medium=social&utm_campaign=Divisiones Enero');
+  await web.getByRole('link', { name: 'Cotizar una división' }).click();
+  await web.locator('#f-zona').selectOption('chia');
+  await web.locator('#f-autorizo').check();
+  await web.getByRole('button', { name: /ver mensaje para whatsapp/i }).click();
+  const eventos = await web.evaluate(() => localStorage.getItem('kg-eventos') ?? '');
+  expect(eventos).toContain('"fuente":"instagram"');
+  expect(eventos).toContain('"campana":"divisiones-enero"');
+  const admin = await context.newPage();
+  await admin.goto('/admin/');
+  await expect(admin.getByRole('heading', { name: 'Últimos 30 días' })).toBeVisible();
+  const fuentes = admin.locator('.tabla-fuentes');
+  await expect(fuentes).toContainText('Instagram');
+  await expect(fuentes.locator('tbody tr').first()).toContainText('100 %');
+  await expect(admin.locator('.enlace-caja code')).toContainText('utm_source=instagram');
 });

@@ -15,6 +15,7 @@ import { remoto } from '../../lib/medicion';
  */
 
 const CLAVE_LOCAL = 'kg-contenido-borrador';
+const CLAVE_HISTORIAL_LOCAL = 'kg-contenido-historial';
 const fotosLocales = new Map<string, string>(); // id → URL temporal, solo en modo local
 
 type Estado = 'cargando' | 'listo' | 'guardando' | 'publicando' | 'error';
@@ -62,6 +63,7 @@ export default function Editor() {
   const [estado, setEstado] = useState<Estado>('cargando');
   const [c, setC] = useState<Contenido>({ version: 1 });
   const [publicado, setPublicado] = useState<Contenido | null>(null);
+  const [historial, setHistorial] = useState<Contenido[]>([]);
   const [publicarActivo, setPublicarActivo] = useState(false);
   const [cambios, setCambios] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
@@ -71,15 +73,17 @@ export default function Editor() {
     (async () => {
       if (!remoto) {
         try { setC(sanearContenido(JSON.parse(localStorage.getItem(CLAVE_LOCAL) ?? '{}'))); } catch { /* vacío */ }
+        try { setHistorial((JSON.parse(localStorage.getItem(CLAVE_HISTORIAL_LOCAL) ?? '[]') as unknown[]).map(sanearContenido)); } catch { /* vacío */ }
         setEstado('listo');
         return;
       }
       try {
         const r = await fetch('/api/contenido', { cache: 'no-store', credentials: 'same-origin' });
-        const j = await r.json() as { ok: boolean; borrador: Contenido | null; publicado: Contenido | null; publicarActivo: boolean };
+        const j = await r.json() as { ok: boolean; borrador: Contenido | null; publicado: Contenido | null; historial?: Contenido[]; publicarActivo: boolean };
         if (!j.ok) throw new Error();
         setC(j.borrador ?? j.publicado ?? { version: 1 });
         setPublicado(j.publicado);
+        setHistorial(j.historial ?? []);
         setPublicarActivo(j.publicarActivo);
         setEstado('listo');
       } catch { setEstado('error'); }
@@ -139,13 +143,21 @@ export default function Editor() {
   const publicar = async () => {
     if (!confirm('¿Publicar los cambios en la web? Los verán todos los visitantes en 1 a 2 minutos.')) return;
     if (cambios && !(await guardar())) return;
-    if (!remoto) { setAviso({ tipo: 'ok', texto: 'Modo local: aquí no se publica. En la web publicada este botón actualiza la página.' }); return; }
+    if (!remoto) {
+      const v = { ...sanearContenido(c), actualizado: Date.now() };
+      const h = [v, ...historial].slice(0, 15);
+      try { localStorage.setItem(CLAVE_HISTORIAL_LOCAL, JSON.stringify(h)); } catch { /* lleno */ }
+      setHistorial(h); setPublicado(v);
+      setAviso({ tipo: 'ok', texto: 'Modo local: aquí no se publica. En la web publicada este botón actualiza la página.' });
+      return;
+    }
     setEstado('publicando');
     try {
       const r = await fetch('/api/publicar', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const j = await r.json() as { ok: boolean; desplegando?: boolean; contenido?: Contenido };
       if (!j.ok) throw new Error();
       setPublicado(j.contenido ?? null);
+      if (j.contenido) setHistorial((h) => [j.contenido!, ...h].slice(0, 15));
       setAviso({
         tipo: 'ok',
         texto: j.desplegando
@@ -222,6 +234,8 @@ export default function Editor() {
           <p className="editor-aviso error">Falta conectar la actualización automática de la web (variable DEPLOY_HOOK_URL). Puede guardar, pero publicar no cambiará la página.</p>
         )}
       </div>
+
+      <Pendientes c={c} vista={vista} />
 
       <Bloque titulo="Datos de contacto" nota="El WhatsApp real reemplaza el número de prueba: los botones abren ese chat.">
         <Campo etiqueta="WhatsApp (57 + celular)" valor={c.contacto?.whatsapp ?? ''} ejemplo="573001234567" max={12} modo="tel"
@@ -345,10 +359,75 @@ export default function Editor() {
         </p>
       </Bloque>
 
+      <Bloque titulo="Historial de publicaciones" nota="Las últimas 15 versiones publicadas. «Restaurar» la carga como borrador: revísela y publíquela si quiere volver a ella.">
+        {historial.length === 0 ? <p className="texto-suave vacio">Aún no se ha publicado nada desde el panel.</p> : (
+          <ol className="editor-historial">
+            {historial.map((h, i) => (
+              <li key={`${h.actualizado}-${i}`}>
+                <span>
+                  <strong>{hora(h.actualizado)}</strong>
+                  <span className="texto-suave">{h.por ? ` · ${h.por}` : ''}{i === 0 ? ' · en la web ahora' : ''}</span>
+                  <span className="texto-suave editor-resumen">{resumen(h)}</span>
+                </span>
+                {i > 0 && (
+                  <button type="button" className="btn btn-borde btn-chico" disabled={ocupado}
+                    onClick={() => { if (confirm('¿Cargar esta versión como borrador? Lo que no haya guardado se pierde.')) { cambiar(() => structuredClone(h)); setAviso({ tipo: 'ok', texto: 'Versión cargada como borrador. Revísela y use «Publicar cambios» para volver a ella.' }); } }}>
+                    Restaurar
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </Bloque>
+
       <p className="admin-nota texto-suave">
         Si deja un campo vacío, la web usa el texto que trae por defecto (el que se ve en gris). Los cambios solo llegan a la web al publicar.
       </p>
     </div>
+  );
+}
+
+/** Qué cambió en una versión, en pocas palabras. */
+function resumen(h: Contenido): string {
+  const partes: string[] = [];
+  if (h.contacto && Object.values(h.contacto).some(Boolean)) partes.push('contacto');
+  if (h.portada && Object.values(h.portada).some(Boolean)) partes.push('portada');
+  const fotos = Object.values(h.servicios ?? {}).reduce((a, s) => a + (s.fotos?.length ?? 0), 0);
+  const servicios = Object.values(h.servicios ?? {}).filter((s) => s.titulo || s.resumen || s.cta || s.visible === false).length;
+  if (servicios) partes.push(`${servicios} servicio${servicios > 1 ? 's' : ''}`);
+  if (fotos) partes.push(`${fotos} foto${fotos > 1 ? 's' : ''}`);
+  if (h.pasos) partes.push('pasos');
+  if (Object.values(h.preguntas ?? {}).some((q) => q.p || q.r)) partes.push('preguntas');
+  if (h.mensaje?.cierre) partes.push('mensaje');
+  return partes.length ? `Cambios en: ${partes.join(', ')}.` : 'Textos de fábrica.';
+}
+
+/** Lista de lo que falta para salir en vivo, como el «checklist de configuración» de los CMS. */
+function Pendientes({ c, vista }: { c: Contenido; vista: ReturnType<typeof combinar> }) {
+  const fotosReales = vista.servicios.reduce((a, s) => a + s.fotos.filter((f) => f.origen === 'obra').length, 0);
+  const conCarrusel = vista.servicios.filter((s) => s.fotos.length > 1).length;
+  const items = [
+    { ok: !!c.contacto?.whatsapp, t: 'Número de WhatsApp Business', d: 'Sin él, la web solo muestra el mensaje en pantalla.' },
+    { ok: !!c.contacto?.correo, t: 'Correo de contacto' },
+    { ok: !!c.contacto?.horario, t: 'Horario de atención' },
+    { ok: conCarrusel >= vista.servicios.length, t: 'Varias fotos en cada servicio', d: `${conCarrusel} de ${vista.servicios.length} servicios con carrusel.` },
+    { ok: fotosReales > 0, t: 'Fotos reales de obras', d: fotosReales ? `${fotosReales} subidas.` : 'Generan más confianza que las de referencia.' },
+  ];
+  const listos = items.filter((x) => x.ok).length;
+  return (
+    <section className="tarjeta-admin ancho editor-bloque" aria-labelledby="t-pendientes">
+      <h2 id="t-pendientes">Para tener la web completa · {listos} de {items.length}</h2>
+      <span className="barra"><span style={{ width: `${(listos / items.length) * 100}%` }} /></span>
+      <ul className="editor-pendientes">
+        {items.map((x) => (
+          <li key={x.t} className={x.ok ? 'hecho' : ''}>
+            <span aria-hidden="true">{x.ok ? '✓' : '○'}</span>
+            <span><strong>{x.t}</strong>{x.ok ? <span className="sr-only"> (listo)</span> : <span className="sr-only"> (falta)</span>}{x.d && <span className="texto-suave"> · {x.d}</span>}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

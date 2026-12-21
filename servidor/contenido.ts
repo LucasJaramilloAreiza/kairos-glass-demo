@@ -14,6 +14,9 @@ import { ANCHOS_PANEL, ID_FOTO, MAX_BYTES_FOTO, sanearContenido, type Contenido 
 
 export const CLAVE_BORRADOR = 'kg:contenido:borrador';
 export const CLAVE_PUBLICADO = 'kg:contenido:publicado';
+/** Últimas 15 versiones publicadas, para restaurar una anterior. */
+export const CLAVE_HISTORIAL = 'kg:contenido:historial';
+const MAX_HISTORIAL = 15;
 // Las fotos se guardan en base64 bajo claveFoto(id, ancho).
 export const claveFoto = (id: string, ancho: number) => `kg:foto:${id}:${ancho}`;
 
@@ -39,8 +42,9 @@ export async function leerContenido(req: Request, env: Entorno, pedir: typeof fe
   const s = await exigirSesion(req, env, false);
   if (s instanceof Response) return s;
   try {
-    const [b, p] = await redis(env, [['GET', CLAVE_BORRADOR], ['GET', CLAVE_PUBLICADO]], pedir);
-    return json({ ok: true, borrador: leerJson(b.result), publicado: leerJson(p.result), publicarActivo: !!env.DEPLOY_HOOK_URL });
+    const [b, p, h] = await redis(env, [['GET', CLAVE_BORRADOR], ['GET', CLAVE_PUBLICADO], ['LRANGE', CLAVE_HISTORIAL, 0, MAX_HISTORIAL - 1]], pedir);
+    const historial = ((h.result ?? []) as unknown[]).map(leerJson).filter((x): x is Contenido => !!x);
+    return json({ ok: true, borrador: leerJson(b.result), publicado: leerJson(p.result), historial, publicarActivo: !!env.DEPLOY_HOOK_URL });
   } catch (e) {
     return json({ ok: false, error: (e as Error).message }, 503);
   }
@@ -74,7 +78,8 @@ export async function publicarContenido(req: Request, env: Entorno, pedir: typeo
     if (!c) return json({ ok: false, error: 'sin-borrador' }, 409);
     c.actualizado = Date.now();
     c.por = s;
-    await redis(env, [['SET', CLAVE_PUBLICADO, JSON.stringify(c)]], pedir);
+    const texto = JSON.stringify(c);
+    await redis(env, [['SET', CLAVE_PUBLICADO, texto], ['LPUSH', CLAVE_HISTORIAL, texto], ['LTRIM', CLAVE_HISTORIAL, 0, MAX_HISTORIAL - 1]], pedir);
     if (!env.DEPLOY_HOOK_URL) return json({ ok: true, desplegando: false, contenido: c });
     const r = await pedir(env.DEPLOY_HOOK_URL, { method: 'POST' });
     return json({ ok: true, desplegando: r.ok, contenido: c });

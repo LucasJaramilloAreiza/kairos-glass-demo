@@ -61,6 +61,47 @@ function sesion(): string {
   } catch { return 'anon'; }
 }
 
+const corto = (v: string | null | undefined) =>
+  (v ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+
+/** Redes y buscadores conocidos, por dominio de llegada o utm_source. */
+const FUENTES: [RegExp, string][] = [
+  [/(^|\.)(instagram\.com|ig)$|^instagram$|^ig$/, 'instagram'],
+  [/(^|\.)(facebook\.com|fb\.com|fb\.me|m\.facebook\.com|l\.facebook\.com)$|^facebook$|^fb$|^meta$/, 'facebook'],
+  [/(^|\.)google\.[a-z.]+$|^google$/, 'google'],
+  [/(^|\.)(bing\.com)$|^bing$/, 'bing'],
+  [/(^|\.)(whatsapp\.com|wa\.me)$|^whatsapp$|^wa$/, 'whatsapp'],
+  [/(^|\.)(tiktok\.com)$|^tiktok$/, 'tiktok'],
+  [/(^|\.)(linkedin\.com|lnkd\.in)$|^linkedin$/, 'linkedin'],
+  [/(^|\.)(youtube\.com|youtu\.be)$|^youtube$/, 'youtube'],
+];
+
+/**
+ * De dónde llegó la visita, una vez por sesión: utm_source/medium/campaign o el dominio del referer.
+ * Solo se guarda el código (instagram, google, directo…), nunca la URL completa.
+ */
+export function origen(): { fuente: string; medio: string; campana: string } {
+  try {
+    const guardado = sessionStorage.getItem('kg-origen');
+    if (guardado) return JSON.parse(guardado);
+  } catch { /* sin sessionStorage */ }
+  const q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+  let fuente = corto(q.get('utm_source'));
+  const medio = corto(q.get('utm_medium')) || (q.get('gclid') ? 'cpc' : q.get('fbclid') ? 'social' : '');
+  const campana = corto(q.get('utm_campaign'));
+  if (!fuente) {
+    let host = '';
+    try { host = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch { /* nada */ }
+    if (host && typeof location !== 'undefined' && host === location.hostname) host = '';
+    fuente = host ? (FUENTES.find(([r]) => r.test(host))?.[1] ?? 'otro-sitio') : q.get('gclid') ? 'google' : q.get('fbclid') ? 'facebook' : 'directo';
+  } else {
+    fuente = FUENTES.find(([r]) => r.test(fuente))?.[1] ?? fuente;
+  }
+  const o = { fuente, medio, campana };
+  try { sessionStorage.setItem('kg-origen', JSON.stringify(o)); } catch { /* nada */ }
+  return o;
+}
+
 export function dispositivo(): Dispositivo {
   const w = typeof innerWidth === 'number' ? innerWidth : 1280;
   return w < 640 ? 'movil' : w < 1024 ? 'tablet' : 'escritorio';
@@ -91,7 +132,9 @@ function guardar(ev: Evento) {
 export function registrar(e: NombreEvento, p: Record<string, unknown> = {}) {
   if (typeof window === 'undefined') return;
   if (location.pathname.startsWith('/admin')) return;
-  const ev: Evento = { t: Date.now(), e, s: sesion(), d: dispositivo(), p: sanear(p) };
+  // Los clics a WhatsApp llevan la fuente de la visita, para saber qué canal trae contactos.
+  const extra = e === 'whatsapp_click' ? { fuente: origen().fuente } : {};
+  const ev: Evento = { t: Date.now(), e, s: sesion(), d: dispositivo(), p: sanear({ ...p, ...extra }) };
   guardar(ev);
   obtenerCanal()?.postMessage(ev);
   if (remoto && navigator.sendBeacon) {
@@ -116,7 +159,10 @@ export function borrarEventos() {
  * Observa secciones vistas y profundidad de scroll. Se llama una vez por página.
  */
 export function iniciarMedicion(): () => void {
-  registrar('visita', { ruta: location.pathname === '/' ? 'inicio' : location.pathname.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'otra' });
+  let nueva = 0;
+  try { if (!sessionStorage.getItem('kg-origen')) nueva = 1; } catch { /* nada */ }
+  const o = origen();
+  registrar('visita', { nueva, fuente: o.fuente, ...(o.medio ? { medio: o.medio } : {}), ...(o.campana ? { campana: o.campana } : {}), ruta: location.pathname === '/' ? 'inicio' : location.pathname.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'otra' });
   const vistas = new Set<string>();
   const io = new IntersectionObserver((entradas) => {
     for (const en of entradas) {

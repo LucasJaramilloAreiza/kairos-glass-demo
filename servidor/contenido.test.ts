@@ -13,6 +13,7 @@ const env: Entorno = {
 /** Redis falso en memoria con la API /pipeline de Upstash, y registro de las llamadas al hook. */
 function falso() {
   const datos = new Map<string, string>();
+  const listas = new Map<string, string[]>();
   const hooks: string[] = [];
   const pedir = (async (url: string, init: RequestInit) => {
     if (url.startsWith('https://hook.')) { hooks.push(url); return new Response('{}'); }
@@ -20,6 +21,8 @@ function falso() {
     return Response.json(comandos.map(([c, k, v]) => {
       if (c === 'SET') { datos.set(k, v); return { result: 'OK' }; }
       if (c === 'GET') return { result: datos.get(k) ?? null };
+      if (c === 'LPUSH') { listas.set(k, [v, ...(listas.get(k) ?? [])]); return { result: 1 }; }
+      if (c === 'LRANGE') return { result: listas.get(k) ?? [] };
       return { result: null };
     }));
   }) as typeof fetch;
@@ -91,6 +94,10 @@ describe('API del editor', () => {
     expect(await p.json()).toMatchObject({ ok: true, desplegando: true });
     expect(JSON.parse(f.datos.get(CLAVE_PUBLICADO)!).portada.texto).toBe('Nuevo');
     expect(f.hooks).toHaveLength(1);
+    const l = await leerContenido(await pedido('/api/contenido'), env, f.pedir);
+    const j = await l.json() as { historial: { portada: { texto: string } }[] };
+    expect(j.historial).toHaveLength(1);
+    expect(j.historial[0].portada.texto).toBe('Nuevo');
   });
   it('sube fotos WebP y las sirve; rechaza lo que no es imagen', async () => {
     const f = falso();
@@ -103,5 +110,33 @@ describe('API del editor', () => {
     const v = await verFoto(new Request(`${BASE}/api/fotos?id=${id}&w=480`), env, f.pedir);
     expect(v.headers.get('content-type')).toBe('image/webp');
     expect((await verFoto(new Request(`${BASE}/api/fotos?id=../x&w=480`), env, f.pedir)).status).toBe(404);
+  });
+});
+
+describe('historial por día', () => {
+  it('cuenta visitas nuevas por fuente y clics a WhatsApp, y los devuelve con el periodo anterior', async () => {
+    const { contadoresDelDia, leerResumen, fechaBogota } = await import('./panel');
+    const hashes = new Map<string, Map<string, number>>();
+    const pedir = (async (_u: string, init: RequestInit) => {
+      const comandos = JSON.parse(String(init.body)) as (string | number)[][];
+      return Response.json(comandos.map(([c, k, campo]) => {
+        if (c === 'HINCRBY') { const h = hashes.get(String(k)) ?? new Map(); h.set(String(campo), (h.get(String(campo)) ?? 0) + 1); hashes.set(String(k), h); }
+        if (c === 'HGETALL') return { result: [...(hashes.get(String(k)) ?? new Map()).entries()].flat().map(String) };
+        return { result: 1 };
+      }));
+    }) as typeof fetch;
+    const t = Date.now();
+    const evs: { t: number; e: string; s: string; d: string; p: Record<string, string | number> }[] = [
+      { t, e: 'visita', s: 'a', d: 'movil', p: { nueva: 1, fuente: 'instagram', campana: 'enero' } },
+      { t, e: 'visita', s: 'a', d: 'movil', p: { nueva: 0, fuente: 'instagram' } },
+      { t, e: 'whatsapp_click', s: 'a', d: 'movil', p: { fuente: 'instagram' } },
+    ];
+    for (const ev of evs) await pedir('x', { body: JSON.stringify(contadoresDelDia(ev)) });
+    const r = await leerResumen(await pedido('/api/resumen?dias=7'), env, pedir);
+    const j = await r.json() as { dias: { fecha: string; datos: Record<string, number> }[] };
+    expect(j.dias).toHaveLength(14);
+    const hoy = j.dias.find((d) => d.fecha === fechaBogota(t))!;
+    expect(hoy.datos).toMatchObject({ visitas: 1, vistas: 2, 'f:instagram': 1, 'c:enero': 1, whatsapp: 1, 'wf:instagram': 1 });
+    expect((await leerResumen(await pedido('/api/resumen', { sesion: false }), env, pedir)).status).toBe(401);
   });
 });
