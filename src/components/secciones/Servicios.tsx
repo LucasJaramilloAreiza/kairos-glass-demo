@@ -11,7 +11,7 @@ export default function Servicios() {
           <h2 id="servicios-titulo" data-aparecer>¿Qué quiere cotizar?</h2>
         </div>
         <p className="texto-suave bloque-nota" data-aparecer>
-          Elija un servicio y le preparamos el mensaje. Puede adjuntar la foto en WhatsApp.
+          Elija un servicio y le preparamos el mensaje. Solo le pediremos el municipio de la obra.
         </p>
       </div>
       <ul className="tarjetas" data-stagger="70">
@@ -40,6 +40,10 @@ export default function Servicios() {
           </li>
         ))}
       </ul>
+      <p className="deslice" aria-hidden="true">
+        Deslice para ver los {sitio.servicios.length} servicios
+        <svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+      </p>
     </section>
   );
 }

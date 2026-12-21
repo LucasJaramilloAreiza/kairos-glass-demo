@@ -14,7 +14,7 @@ const NOMBRE_FUENTE: Record<string, string> = {
   instagram: 'Instagram', facebook: 'Facebook', google: 'Google', bing: 'Bing', whatsapp: 'WhatsApp', tiktok: 'TikTok',
   linkedin: 'LinkedIn', youtube: 'YouTube', directo: 'Directo (escribió la dirección o un enlace guardado)', 'otro-sitio': 'Otro sitio web',
 };
-const nombreFuente = (k: string) => NOMBRE_FUENTE[k] ?? k;
+export const nombreFuente = (k: string) => NOMBRE_FUENTE[k] ?? k;
 
 const DIA_MS = 86_400_000;
 const fechaBogota = (t: number) => new Date(t - 5 * 3600_000).toISOString().slice(0, 10);
@@ -30,7 +30,7 @@ function diasLocales(eventos: Evento[], n: number): Dia[] {
     const f = fechaBogota(ev.t);
     const fuente = typeof ev.p.fuente === 'string' ? ev.p.fuente : 'directo';
     if (ev.e === 'visita' && ev.p.nueva === 1) { sumar(f, 'visitas'); sumar(f, `f:${fuente}`); if (ev.p.campana) sumar(f, `c:${ev.p.campana}`); }
-    if (ev.e === 'whatsapp_click') { sumar(f, 'whatsapp'); sumar(f, `wf:${fuente}`); }
+    if (ev.e === 'whatsapp_click') { sumar(f, 'whatsapp'); sumar(f, `wf:${fuente}`); if (ev.p.campana) sumar(f, `wc:${ev.p.campana}`); }
     if (ev.e === 'quote_start') sumar(f, 'cotizaciones');
   }
   return fechas.map((fecha) => ({ fecha, datos: m.get(fecha)! }));
@@ -88,6 +88,7 @@ export default function Historial({ eventos, nuevo }: { eventos: Evento[]; nuevo
   const filasFuente = [...new Set([...fuentes.keys(), ...waFuente.keys()])]
     .map((k) => ({ k, v: fuentes.get(k) ?? 0, w: waFuente.get(k) ?? 0 }))
     .sort((a, b) => b.v - a.v || b.w - a.w);
+  const waCampana = porPrefijo(actual, 'wc:');
   const campanas = [...porPrefijo(actual, 'c:').entries()].sort((a, b) => b[1] - a[1]);
 
   const exportar = () => {
@@ -145,9 +146,9 @@ export default function Historial({ eventos, nuevo }: { eventos: Evento[]; nuevo
               {filasFuente.map((f) => (
                 <tr key={f.k}>
                   <th scope="row">{nombreFuente(f.k)}</th>
-                  <td><span className="barra mini"><span style={{ width: `${(f.v / Math.max(1, filasFuente[0].v)) * 100}%` }} /></span>{f.v}</td>
-                  <td>{f.w}</td>
-                  <td>{f.v ? `${Math.round((f.w / f.v) * 100)} %` : '—'}</td>
+                  <td data-eti="Visitas"><span className="barra mini"><span style={{ width: `${(f.v / Math.max(1, filasFuente[0].v)) * 100}%` }} /></span>{f.v}</td>
+                  <td data-eti="Clics a WhatsApp">{f.w}</td>
+                  <td data-eti="Conversión">{f.v ? `${Math.round((f.w / f.v) * 100)} %` : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -156,11 +157,22 @@ export default function Historial({ eventos, nuevo }: { eventos: Evento[]; nuevo
         {campanas.length > 0 && (
           <>
             <h3 className="sub-admin">Campañas (enlaces con utm_campaign)</h3>
-            <ul className="ranking">
-              {campanas.slice(0, 8).map(([k, v]) => (
-                <li key={k}><span className="ranking-t">{k}</span><span className="barra"><span style={{ width: `${(v / campanas[0][1]) * 100}%` }} /></span><span className="ranking-n">{v}</span></li>
-              ))}
-            </ul>
+            <div className="tabla-caja" tabIndex={0} role="region" aria-label="Tabla de campañas"><table className="tabla-fuentes">
+              <thead><tr><th scope="col">Campaña</th><th scope="col">Visitas</th><th scope="col">Clics a WhatsApp</th><th scope="col">Conversión</th></tr></thead>
+              <tbody>
+                {campanas.slice(0, 10).map(([k, v]) => {
+                  const w = waCampana.get(k) ?? 0;
+                  return (
+                    <tr key={k}>
+                      <th scope="row">{nombreCampana(k)}</th>
+                      <td data-eti="Visitas"><span className="barra mini"><span style={{ width: `${(v / campanas[0][1]) * 100}%` }} /></span>{v}</td>
+                      <td data-eti="Clics a WhatsApp">{w}</td>
+                      <td data-eti="Conversión">{v ? `${Math.round((w / v) * 100)} %` : '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table></div>
           </>
         )}
       </section>
@@ -226,6 +238,9 @@ const REDES = [
 ];
 
 /** Enlace con parámetros UTM para cada anuncio: así el panel sabe qué campaña trajo cada visita. */
+/** «divisiones-enero» → «Divisiones enero». */
+const nombreCampana = (k: string) => { const t = k.replace(/[-_]+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+
 function EnlacePauta() {
   const [red, setRed] = useState('instagram');
   const [campana, setCampana] = useState('');

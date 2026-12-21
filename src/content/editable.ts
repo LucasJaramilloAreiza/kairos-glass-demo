@@ -76,6 +76,12 @@ export function whatsappValido(x: string): boolean {
   return /^57[0-9]{10}$/.test(x);
 }
 
+/** Acepta «300 123 4567», «+57 300…» o «573001234567» y devuelve solo dígitos con el 57 delante. */
+export function normalizarWhatsapp(x: string): string {
+  const d = x.replace(/[^0-9]/g, '');
+  return /^3[0-9]{9}$/.test(d) ? `57${d}` : d;
+}
+
 export function correoValido(x: string): boolean {
   return /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,}$/i.test(x);
 }
@@ -98,7 +104,7 @@ export function sanearContenido(x: unknown): Contenido {
 
   const k = o.contacto as Record<string, unknown> | undefined;
   if (k && typeof k === 'object') {
-    const wa = texto(k.whatsapp, 20)?.replace(/[^0-9]/g, '');
+    const wa = normalizarWhatsapp(texto(k.whatsapp, 20) ?? '');
     const correo = texto(k.correo, 254)?.toLowerCase();
     const contacto = {
       whatsapp: wa && whatsappValido(wa) ? wa : undefined,
@@ -139,7 +145,8 @@ export function sanearContenido(x: unknown): Contenido {
       const pp = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
       return { titulo: texto(pp.titulo, LIMITES.corto) ?? '', texto: texto(pp.texto, LIMITES.texto) ?? '' };
     });
-    if (pasos.length === 4 && pasos.every((x) => x.titulo && x.texto)) c.pasos = pasos;
+    // Un campo vacío usa el texto de fábrica de ese paso.
+    if (pasos.length === 4 && pasos.some((x) => x.titulo || x.texto)) c.pasos = pasos;
   }
 
   const q = o.preguntas as Record<string, unknown> | undefined;

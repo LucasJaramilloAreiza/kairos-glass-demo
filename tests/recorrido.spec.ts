@@ -36,6 +36,7 @@ test('prueba de aceptación: «Cotizar una división» en Soacha muestra el mens
   await page.getByRole('link', { name: 'Cotizar una división' }).click();
   await expect(page.locator('#f-servicio')).toHaveValue('banos');
   await expect(page.locator('#f-zona')).toBeFocused();
+  await expect(page.locator('#f-zona')).toBeInViewport();
   await page.locator('#f-zona').selectOption('soacha');
   // Lo opcional va plegado: el formulario solo pide servicio y municipio.
   await expect(page.locator('#f-detalle')).not.toBeVisible();
@@ -195,7 +196,7 @@ test('en celular el formulario aparece antes de los datos de contacto', async ({
   test.skip(info.project.name !== 'movil');
   await page.goto('/');
   const form = await page.locator('#contacto form').boundingBox();
-  const datos = await page.locator('#contacto .datos').boundingBox();
+  const datos = await page.locator('#contacto .contacto-extra').boundingBox();
   expect(form!.y).toBeLessThan(datos!.y);
 });
 
@@ -212,8 +213,8 @@ test('editor del panel: valida el WhatsApp y guarda el borrador (modo local)', a
   const wa = page.getByLabel(/WhatsApp \(57/);
   await wa.fill('3001');
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
-  await expect(page.locator('.editor-aviso')).toContainText('57 y los 10 dígitos');
-  await wa.fill('573000000002');
+  await expect(page.locator('.editor-aviso')).toContainText('10 dígitos del celular');
+  await wa.fill('300 000 0002');
   await page.getByLabel('Palabra destacada').fill('a su medida');
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
   await expect(page.locator('.editor-aviso')).toContainText('Borrador guardado');
@@ -235,8 +236,19 @@ test('panel: historial por día y de dónde llegan las visitas (utm de Instagram
   const admin = await context.newPage();
   await admin.goto('/admin/');
   await expect(admin.getByRole('heading', { name: 'Últimos 30 días' })).toBeVisible();
-  const fuentes = admin.locator('.tabla-fuentes');
+  const fuentes = admin.locator('.tabla-fuentes').first();
   await expect(fuentes).toContainText('Instagram');
   await expect(fuentes.locator('tbody tr').first()).toContainText('100 %');
+  await expect(admin.locator('.tabla-fuentes').nth(1)).toContainText('Divisiones enero');
   await expect(admin.locator('.enlace-caja code')).toContainText('utm_source=instagram');
+});
+
+test('editor del panel: cambiar de pestaña no borra lo que no se ha guardado', async ({ page }) => {
+  await page.goto('/admin/#editar');
+  await page.getByLabel('Palabra destacada').fill('sin guardar');
+  await page.getByRole('tab', { name: 'Métricas' }).click();
+  await expect(page.getByRole('heading', { name: 'Interacciones en vivo' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Editar la web' }).click();
+  await expect(page.getByLabel('Palabra destacada')).toHaveValue('sin guardar');
+  await expect(page.getByText('Cambios sin guardar')).toBeVisible();
 });

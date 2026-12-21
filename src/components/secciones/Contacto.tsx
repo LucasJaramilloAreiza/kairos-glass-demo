@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { esDemo, mostrar, servicioPorId, sitio } from '../../content/sitio';
+import { definido, esDemo, servicioPorId, sitio } from '../../content/sitio';
 import { registrar } from '../../lib/medicion';
 import { abrirWhatsApp, actualizar, useSeleccion } from '../../lib/seleccion';
 import { enlaceWhatsApp, redactarMensaje } from '../../lib/whatsapp';
@@ -33,6 +33,8 @@ export default function Contacto() {
   const empezado = useRef(false);
   const campos = useRef(new Set<string>());
   const seccion = useRef<HTMLElement>(null);
+  const datosContacto = ([['WhatsApp', sitio.contacto.whatsapp], ['Correo', sitio.contacto.correo], ['Horario', sitio.contacto.horario]] as const)
+    .filter(([, v]) => definido(v));
 
   // Si la persona tocó el formulario antes de que cargara el JavaScript (el HTML llega primero),
   // se recogen esos valores para no perderlos.
@@ -48,15 +50,28 @@ export default function Contacto() {
 
   // «Cotizar una división» o una zona del mapa: mostrar el formulario y enfocar lo que falta.
   useEffect(() => {
-    const ir = () => {
-      seccion.current?.scrollIntoView({ behavior: document.documentElement.dataset.movimiento === 'soft' ? 'auto' : 'smooth', block: 'start' });
-      requestAnimationFrame(() => {
-        const s = (document.getElementById('f-servicio') as HTMLSelectElement | null);
-        const z = (document.getElementById('f-zona') as HTMLSelectElement | null);
-        const destino = !s?.value ? s : !z?.value ? z : document.getElementById('f-enviar');
-        (destino as HTMLElement | null)?.focus({ preventScroll: true });
-      });
-    };
+    const ir = () => requestAnimationFrame(() => {
+      const suave = document.documentElement.dataset.movimiento !== 'soft';
+      const s = document.getElementById('f-servicio') as HTMLSelectElement | null;
+      const z = document.getElementById('f-zona') as HTMLSelectElement | null;
+      const destino = (!s?.value ? s : !z?.value ? z : document.getElementById('f-enviar')) as HTMLElement | null;
+      if (!destino) { seccion.current?.scrollIntoView({ block: 'start' }); return; }
+      // Las secciones de arriba usan content-visibility: su alto real aparece al acercarse,
+      // así que se centra el campo y, si el diseño se movió, se corrige al terminar.
+      destino.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'center' });
+      destino.focus({ preventScroll: true });
+      const corregir = () => {
+        const r = destino.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > innerHeight) destino.scrollIntoView({ behavior: 'auto', block: 'center' });
+      };
+      // Se espera a que el desplazamiento termine (scrollY quieto) antes de corregir.
+      let antes = -1, quieto = 0, vueltas = 0;
+      const vigilar = setInterval(() => {
+        quieto = scrollY === antes ? quieto + 1 : 0;
+        antes = scrollY;
+        if (quieto >= 2 || ++vueltas > 30) { clearInterval(vigilar); corregir(); }
+      }, 100);
+    });
     addEventListener('kg-ir-formulario', ir);
     return () => removeEventListener('kg-ir-formulario', ir);
   }, []);
@@ -124,13 +139,17 @@ export default function Contacto() {
       <div className="contacto-extra">
         <div className="burbuja-caja" data-aparecer aria-live="polite">
           <p className="burbuja-eti">Mensaje preparado</p>
-          <p className="burbuja">{texto}</p>
+          {servicio && zona ? (
+            <p className="burbuja">{texto}</p>
+          ) : (
+            <p className="burbuja burbuja-vacia">Elija el servicio y el municipio, y aquí verá el mensaje antes de enviarlo.</p>
+          )}
         </div>
-        <dl className="datos" data-aparecer>
-          <div><dt>WhatsApp</dt><dd>{mostrar(sitio.contacto.whatsapp)}</dd></div>
-          <div><dt>Correo</dt><dd>{mostrar(sitio.contacto.correo)}</dd></div>
-          <div><dt>Horario</dt><dd>{mostrar(sitio.contacto.horario)}</dd></div>
-        </dl>
+        {datosContacto.length > 0 && (
+          <dl className="datos" data-aparecer>
+            {datosContacto.map(([dt, dd]) => <div key={dt}><dt>{dt}</dt><dd>{dd}</dd></div>)}
+          </dl>
+        )}
       </div>
 
       <form className="formulario panel-vidrio" onSubmit={enviar} noValidate data-aparecer>

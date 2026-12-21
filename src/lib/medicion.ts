@@ -133,7 +133,8 @@ export function registrar(e: NombreEvento, p: Record<string, unknown> = {}) {
   if (typeof window === 'undefined') return;
   if (location.pathname.startsWith('/admin')) return;
   // Los clics a WhatsApp llevan la fuente de la visita, para saber qué canal trae contactos.
-  const extra = e === 'whatsapp_click' ? { fuente: origen().fuente } : {};
+  const o = e === 'whatsapp_click' ? origen() : null;
+  const extra = o ? { fuente: o.fuente, ...(o.campana ? { campana: o.campana } : {}) } : {};
   const ev: Evento = { t: Date.now(), e, s: sesion(), d: dispositivo(), p: sanear({ ...p, ...extra }) };
   guardar(ev);
   obtenerCanal()?.postMessage(ev);

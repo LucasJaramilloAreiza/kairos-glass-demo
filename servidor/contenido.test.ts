@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { firmar, type Entorno } from './panel';
 import { CLAVE_BORRADOR, CLAVE_PUBLICADO, guardarContenido, leerContenido, publicarContenido, subirFoto, verFoto } from './contenido';
 import { sanearContenido } from '../src/content/editable';
-import { combinar } from '../src/content/sitio';
+import { combinar, sitioBase } from '../src/content/sitio';
 
 const BASE = 'https://kairos.ejemplo.test';
 const env: Entorno = {
@@ -53,6 +53,10 @@ describe('sanearContenido', () => {
   });
   it('acepta el WhatsApp colombiano con 57', () => {
     expect(sanearContenido({ contacto: { whatsapp: '+57 300 123 4567' } }).contacto?.whatsapp).toBe('573001234567');
+    expect(sanearContenido({ contacto: { whatsapp: '300 123 4567' } }).contacto?.whatsapp).toBe('573001234567');
+    const pasos = sanearContenido({ pasos: [{ titulo: 'Hola', texto: '' }, {}, {}, {}] }).pasos;
+    expect(pasos?.[0]).toEqual({ titulo: 'Hola', texto: '' });
+    expect(combinar({ version: 1, pasos }).pasos[0].texto).toBe(sitioBase.pasos[0].texto);
   });
 });
 

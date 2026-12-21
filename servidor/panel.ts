@@ -287,6 +287,7 @@ export function contadoresDelDia(ev: NonNullable<ReturnType<typeof sanear>>): (s
     }
   } else if (ev.e === 'whatsapp_click') {
     c.push(sumar('whatsapp'), sumar(`wf:${fuente}`));
+    if (typeof ev.p.campana === 'string') c.push(sumar(`wc:${ev.p.campana}`));
   } else if (ev.e === 'quote_start') {
     c.push(sumar('cotizaciones'));
   }

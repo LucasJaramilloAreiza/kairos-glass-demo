@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { combinar, sitioBase, src } from '../../content/sitio';
 import {
-  ANCHOS_PANEL, LIMITES, MAX_BYTES_FOTO, MAX_FOTOS_SERVICIO, correoValido, extension, sanearContenido, whatsappValido,
+  ANCHOS_PANEL, LIMITES, MAX_BYTES_FOTO, MAX_FOTOS_SERVICIO, correoValido, extension, normalizarWhatsapp, sanearContenido, whatsappValido,
   type Contenido, type FotoSubida, type ServicioEditable,
 } from '../../content/editable';
 import { remoto } from '../../lib/medicion';
@@ -20,6 +20,7 @@ const fotosLocales = new Map<string, string>(); // id → URL temporal, solo en 
 
 type Estado = 'cargando' | 'listo' | 'guardando' | 'publicando' | 'error';
 
+const punto = (t: string) => (t.endsWith('.') ? t : `${t}.`);
 const hora = (t?: number) => (t ? new Date(t).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
 /** Recorta al centro en 3:2 y reduce a cada ancho. WebP si el navegador sabe; si no (Safari), JPEG. */
@@ -108,7 +109,7 @@ export default function Editor() {
   const errores = useMemo(() => {
     const e: string[] = [];
     const wa = c.contacto?.whatsapp;
-    if (wa && !whatsappValido(wa)) e.push('El WhatsApp debe tener 57 y los 10 dígitos del celular, sin espacios. Ej.: 573001234567.');
+    if (wa && !whatsappValido(normalizarWhatsapp(wa))) e.push('Revise el WhatsApp: escriba los 10 dígitos del celular (ej.: 300 123 4567). El 57 se agrega solo.');
     const correo = c.contacto?.correo;
     if (correo && !correoValido(correo)) e.push('Revise el correo de contacto.');
     return e;
@@ -154,13 +155,15 @@ export default function Editor() {
     setEstado('publicando');
     try {
       const r = await fetch('/api/publicar', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      const j = await r.json() as { ok: boolean; desplegando?: boolean; contenido?: Contenido };
+      const j = await r.json() as { ok: boolean; desplegando?: boolean; sinCambios?: boolean; contenido?: Contenido };
       if (!j.ok) throw new Error();
       setPublicado(j.contenido ?? null);
-      if (j.contenido) setHistorial((h) => [j.contenido!, ...h].slice(0, 15));
+      if (j.contenido && !j.sinCambios) setHistorial((h) => [j.contenido!, ...h].slice(0, 15));
       setAviso({
         tipo: 'ok',
-        texto: j.desplegando
+        texto: j.sinCambios && j.desplegando
+          ? 'No había cambios nuevos: se volvió a actualizar la web con la versión publicada.'
+          : j.desplegando
           ? 'Publicado. La web se está actualizando y queda lista en 1 a 2 minutos.'
           : 'Quedó guardado como versión publicada, pero falta conectar la actualización automática (DEPLOY_HOOK_URL). Avísele a Kaizen.',
       });
@@ -170,7 +173,7 @@ export default function Editor() {
     setEstado('listo');
   };
 
-  const subir = async (servicio: string, archivos: FileList | null) => {
+  const subir = async (servicio: string, archivos: FileList | null, origen: 'banco' | 'obra') => {
     if (!archivos?.length) return;
     const actuales = c.servicios?.[servicio]?.fotos?.length ?? 0;
     const lista = [...archivos].slice(0, Math.max(0, MAX_FOTOS_SERVICIO - actuales));
@@ -191,7 +194,7 @@ export default function Editor() {
         fotosLocales.set(id, url);
         cambiar((x) => {
           const s = (x.servicios ??= {})[servicio] ??= {};
-          (s.fotos ??= []).push({ id, alt: '', origen: 'banco', ...(formato ? { formato } : {}) });
+          (s.fotos ??= []).push({ id, alt: '', origen, ...(formato ? { formato } : {}) });
           return x;
         });
       } catch {
@@ -215,8 +218,8 @@ export default function Editor() {
         <div className="editor-estado">
           <strong>{cambios ? 'Cambios sin guardar' : c.actualizado ? 'Borrador guardado' : 'Sin cambios'}</strong>
           <span className="texto-suave">
-            {c.actualizado ? `Borrador: ${hora(c.actualizado)}${c.por ? ` · ${c.por}` : ''}. ` : ''}
-            {publicado?.actualizado ? `Publicado: ${hora(publicado.actualizado)}.` : remoto ? 'Aún no se ha publicado nada desde el panel.' : 'Modo local: se guarda en este navegador.'}
+            {c.actualizado ? `Borrador: ${punto(hora(c.actualizado) + (c.por ? ` · ${c.por}` : ''))} ` : ''}
+            {publicado?.actualizado ? `Publicado: ${punto(hora(publicado.actualizado))}` : remoto ? 'Aún no se ha publicado nada desde el panel.' : 'Modo local: se guarda en este navegador.'}
           </span>
         </div>
         <div className="editor-acc">
@@ -234,6 +237,10 @@ export default function Editor() {
           <p className="editor-aviso error">Falta conectar la actualización automática de la web (variable DEPLOY_HOOK_URL). Puede guardar, pero publicar no cambiará la página.</p>
         )}
       </div>
+
+      <p className="editor-nota texto-suave">
+        Si deja un campo vacío, la web usa el texto que trae por defecto (el que se ve en gris). «Guardar borrador» no cambia la web: los cambios llegan al tocar «Publicar cambios».
+      </p>
 
       <Pendientes c={c} vista={vista} />
 
@@ -315,12 +322,15 @@ export default function Editor() {
                 ))}
                 {fotos.length < MAX_FOTOS_SERVICIO && (
                   <li className="editor-subir">
-                    <label>
-                      <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple disabled={ocupado}
-                        onChange={(ev) => { subir(base.id, ev.target.files); ev.target.value = ''; }} />
-                      <span aria-hidden="true">+</span>
-                      Agregar fotos
-                    </label>
+                    {(['obra', 'banco'] as const).map((o) => (
+                      <label key={o}>
+                        <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple disabled={ocupado}
+                          onChange={(ev) => { subir(base.id, ev.target.files, o); ev.target.value = ''; }} />
+                        <span aria-hidden="true">+</span>
+                        {o === 'obra' ? 'Subir fotos reales de obra' : 'Subir fotos de banco'}
+                        <small>{o === 'obra' ? 'Trabajos de Kairos Glass' : 'Se marcan «Ref.» en la web'}</small>
+                      </label>
+                    ))}
                   </li>
                 )}
               </ul>
@@ -333,9 +343,9 @@ export default function Editor() {
         {b.pasos.map((p, i) => (
           <div key={i} className="editor-fila">
             <Campo etiqueta={`Paso ${i + 1}`} valor={c.pasos?.[i]?.titulo ?? ''} ejemplo={p.titulo} max={LIMITES.corto}
-              onCambio={(v) => cambiar((x) => { x.pasos = (x.pasos ?? b.pasos.map((q) => ({ ...q }))).map((q, j) => (j === i ? { ...q, titulo: v || b.pasos[i].titulo } : q)); return x; })} />
+              onCambio={(v) => cambiar((x) => { x.pasos = (x.pasos ?? b.pasos.map(() => ({ titulo: '', texto: '' }))).map((q, j) => (j === i ? { ...q, titulo: v } : q)); return x; })} />
             <Campo etiqueta="Texto" valor={c.pasos?.[i]?.texto ?? ''} ejemplo={p.texto} max={LIMITES.texto} largo
-              onCambio={(v) => cambiar((x) => { x.pasos = (x.pasos ?? b.pasos.map((q) => ({ ...q }))).map((q, j) => (j === i ? { ...q, texto: v || b.pasos[i].texto } : q)); return x; })} />
+              onCambio={(v) => cambiar((x) => { x.pasos = (x.pasos ?? b.pasos.map(() => ({ titulo: '', texto: '' }))).map((q, j) => (j === i ? { ...q, texto: v } : q)); return x; })} />
           </div>
         ))}
       </Bloque>
@@ -381,9 +391,6 @@ export default function Editor() {
         )}
       </Bloque>
 
-      <p className="admin-nota texto-suave">
-        Si deja un campo vacío, la web usa el texto que trae por defecto (el que se ve en gris). Los cambios solo llegan a la web al publicar.
-      </p>
     </div>
   );
 }

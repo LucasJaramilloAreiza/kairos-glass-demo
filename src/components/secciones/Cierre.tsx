@@ -21,9 +21,9 @@ export default function Cierre() {
     <section className="cierre tinta" aria-labelledby="cierre-titulo">
       <canvas ref={lienzo} className="cierre-escena" aria-hidden="true" />
       <div className="cierre-txt">
-        <p className="eti">Empiece con una foto</p>
-        <h2 id="cierre-titulo" data-aparecer>¿Tiene una foto del espacio? Con eso podemos empezar.</h2>
-        <p data-aparecer>Envíe la foto y las medidas aproximadas. Le cotizamos por WhatsApp y, cuando apruebe, verificamos en obra.</p>
+        <p className="eti">Empiece con la ubicación</p>
+        <h2 id="cierre-titulo" data-aparecer>Díganos qué necesita y dónde queda la obra. Con eso empezamos.</h2>
+        <p data-aparecer>Le cotizamos por WhatsApp. Si tiene una foto o medidas aproximadas, también sirven. Cuando apruebe, verificamos en obra.</p>
         <a className="btn btn-p" href="#contacto" onClick={(e) => { e.preventDefault(); irAlFormulario(); }}>
           Preparar mi mensaje
         </a>

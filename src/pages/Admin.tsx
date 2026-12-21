@@ -6,7 +6,7 @@ import { borrarEventos, escucharEventos, leerEventos, remoto, type Evento } from
 import SelectorTema from '../components/SelectorTema';
 // El editor solo lo baja quien abre «Editar la web»: no pesa en la página pública.
 const Editor = lazy(() => import('../components/admin/Editor'));
-import Historial from '../components/admin/Historial';
+import Historial, { nombreFuente } from '../components/admin/Historial';
 
 /**
  * Panel de interacciones. Lee los eventos anónimos en vivo:
@@ -46,6 +46,7 @@ function describir(ev: Evento): string {
     case 'select_service': return `${nombreServicio(String(p.service_id))} · ${LUGAR[String(p.placement)] ?? p.placement}`;
     case 'select_zone': return `${nombreZona(String(p.zone))} · ${LUGAR[String(p.placement)] ?? p.placement}`;
     case 'whatsapp_click': return [LUGAR[String(p.placement)] ?? p.placement, p.service_id && p.service_id !== 'sin_elegir' ? nombreServicio(String(p.service_id)) : '', p.zone && p.zone !== 'sin_elegir' ? nombreZona(String(p.zone)) : ''].filter(Boolean).join(' · ');
+    case 'visita': return [p.nueva === 1 ? 'Nueva visita' : 'Otra página', p.fuente ? `desde ${nombreFuente(String(p.fuente))}` : '', p.campana ? `campaña ${String(p.campana).replace(/[-_]+/g, ' ')}` : ''].filter(Boolean).join(' · ');
     case 'seccion': return SECCION[String(p.id)] ?? String(p.id);
     case 'scroll': return `${p.pct} % de la página`;
     case 'quote_error': return ERROR[String(p.motivo)] ?? String(p.motivo);
@@ -80,6 +81,8 @@ export default function Admin() {
   const [nuevo, setNuevo] = useState(0);
   // Pestañas: métricas en vivo o edición de la web (#editar).
   const [pestana, setPestana] = useState<'metricas' | 'editar'>('metricas');
+  const [editorAbierto, setEditorAbierto] = useState(false);
+  useEffect(() => { if (pestana === 'editar') setEditorAbierto(true); }, [pestana]);
   useEffect(() => {
     const leer = () => setPestana(location.hash === '#editar' ? 'editar' : 'metricas');
     leer();
@@ -168,11 +171,12 @@ export default function Admin() {
         { t: 'Abrieron WhatsApp', n: whatsapp.size },
       ],
       servicios: contar(filtrados.filter((e) => e.e === 'select_service').map((e) => String(e.p.service_id))),
-      zonas: contar(filtrados.filter((e) => e.e === 'select_zone' || (e.e === 'whatsapp_click' && e.p.zone && e.p.zone !== 'sin_elegir')).map((e) => String(e.p.zone))),
+      // Una visita cuenta una sola vez por zona, sección o profundidad, aunque repita la acción.
+      zonas: porVisita(filtrados.filter((e) => e.e === 'select_zone' || (e.e === 'whatsapp_click' && e.p.zone && e.p.zone !== 'sin_elegir')), (e) => String(e.p.zone)),
       lugares: contar(clics.map((e) => String(e.p.placement))),
       dispositivos: contar([...disp.values()]),
-      secciones: contar(filtrados.filter((e) => e.e === 'seccion').map((e) => String(e.p.id))),
-      scroll: contar(filtrados.filter((e) => e.e === 'scroll').map((e) => String(e.p.pct))).sort((a, b) => Number(a[0]) - Number(b[0])),
+      secciones: porVisita(filtrados.filter((e) => e.e === 'seccion'), (e) => String(e.p.id)),
+      scroll: porVisita(filtrados.filter((e) => e.e === 'scroll'), (e) => String(e.p.pct)).sort((a, b) => Number(a[0]) - Number(b[0])),
       errores: contar(filtrados.filter((e) => e.e === 'quote_error').map((e) => String(e.p.motivo))),
       temas: contar(filtrados.filter((e) => e.e === 'tema').map((e) => String(e.p.valor))),
       medidas: contar(filtrados.filter((e) => e.e === 'medidas').map((e) => String(e.p.rango))),
@@ -252,10 +256,10 @@ export default function Admin() {
           <span className={`pulso ${estado}`} aria-live="polite">
             {estado === 'vivo' ? (remoto ? 'En vivo · todos los dispositivos' : 'En vivo · este navegador (modo local)') : estado === 'error' ? 'Sin conexión con el registro' : 'Conectando…'}
           </span>
-          {pestana === 'metricas' && <div className="segmentos" role="radiogroup" aria-label="Periodo">
+          {pestana === 'metricas' && <div className="segmentos" role="radiogroup" aria-label="Periodo de las métricas en vivo" title="Periodo de las tarjetas en vivo. El historial por día tiene su propio selector.">
             {(['hora', 'hoy', 'todo'] as Periodo[]).map((p) => (
               <button key={p} type="button" role="radio" aria-checked={periodo === p} onClick={() => setPeriodo(p)}>
-                {p === 'hora' ? 'Última hora' : p === 'hoy' ? 'Hoy' : 'Todo'}
+                {p === 'hora' ? 'Última hora' : p === 'hoy' ? 'Hoy' : 'Recientes'}
               </button>
             ))}
           </div>}
@@ -270,7 +274,13 @@ export default function Admin() {
         </div>
       </header>
 
-      {pestana === 'editar' ? <Suspense fallback={<p className="pulso" role="status">Cargando el editor…</p>}><Editor /></Suspense> : <>
+      {/* El editor queda montado al cambiar de pestaña para no perder cambios sin guardar. */}
+      {(editorAbierto || pestana === 'editar') && (
+        <div hidden={pestana !== 'editar'}>
+          <Suspense fallback={<p className="pulso" role="status">Cargando el editor…</p>}><Editor /></Suspense>
+        </div>
+      )}
+      {pestana === 'metricas' && <>
       <section className="kpis" aria-label="Resumen">
         <div className="kpi"><p>Visitas</p><strong>{m.sesiones}</strong><span>sesiones anónimas</span></div>
         <div className="kpi"><p>Clics a WhatsApp</p><strong>{m.clics}</strong><span>intención de contacto</span></div>
@@ -295,11 +305,11 @@ export default function Admin() {
         </section>
 
         <Lista titulo="Servicios elegidos" datos={m.servicios} nombre={nombreServicio} />
-        <Lista titulo="Zonas elegidas" datos={m.zonas} nombre={nombreZona} />
+        <Lista titulo="Zonas elegidas" datos={m.zonas} nombre={nombreZona} base={m.sesiones} unidad="visitas" />
         <Lista titulo="Desde dónde abren WhatsApp" datos={m.lugares} nombre={(k) => LUGAR[k] ?? k} />
         <Lista titulo="Dispositivos" datos={m.dispositivos} nombre={(k) => DISPOSITIVO[k] ?? k} />
-        <Lista titulo="Secciones vistas" datos={m.secciones} nombre={(k) => SECCION[k] ?? k} />
-        <Lista titulo="Profundidad de scroll" datos={m.scroll} nombre={(k) => `${k} %`} orden={false} />
+        <Lista titulo="Secciones vistas" datos={m.secciones} nombre={(k) => SECCION[k] ?? k} base={m.sesiones} unidad="visitas" />
+        <Lista titulo="Hasta dónde bajan" datos={m.scroll} nombre={(k) => `${k} % de la página`} orden={false} base={m.sesiones} unidad="visitas" />
         <Lista titulo="Errores del formulario" datos={m.errores} nombre={(k) => ERROR[k] ?? k} />
         <Lista titulo="Tamaño de los proyectos (medidas escritas)" datos={m.medidas} nombre={(k) => RANGO[k] ?? k} />
         <Lista titulo="Preguntas frecuentes abiertas" datos={m.preguntas} nombre={pregunta} />
@@ -308,7 +318,7 @@ export default function Admin() {
         <section className="tarjeta-admin ancho" aria-labelledby="t-feed">
           <div className="feed-cab">
             <h2 id="t-feed">Actividad en vivo</h2>
-            <button type="button" className="btn btn-t btn-chico" onClick={borrar}>Borrar datos de prueba</button>
+            {!remoto && <button type="button" className="btn btn-t btn-chico" onClick={borrar}>Borrar datos de prueba</button>}
           </div>
           {m.feed.length === 0 ? (
             <p className="texto-suave vacio">Abra la web en otra pestaña{remoto ? ' o en un celular' : ''} y toque un servicio, una zona del mapa o el botón de WhatsApp. Los eventos aparecen aquí al instante.</p>
@@ -336,8 +346,16 @@ export default function Admin() {
   );
 }
 
-function Lista({ titulo, datos, nombre, orden = true }: { titulo: string; datos: [string, number][]; nombre: (k: string) => string; orden?: boolean }) {
-  const total = datos.reduce((a, [, n]) => a + n, 0);
+/** Cuenta cada valor una vez por visita (sesión anónima). */
+function porVisita(eventos: Evento[], clave: (e: Evento) => string): [string, number][] {
+  const vistos = new Set<string>();
+  const valores: string[] = [];
+  for (const e of eventos) { const k = clave(e); const id = `${e.s}|${k}`; if (!vistos.has(id)) { vistos.add(id); valores.push(k); } }
+  return contar(valores);
+}
+
+function Lista({ titulo, datos, nombre, orden = true, base, unidad }: { titulo: string; datos: [string, number][]; nombre: (k: string) => string; orden?: boolean; base?: number; unidad?: string }) {
+  const total = base || datos.reduce((a, [, n]) => a + n, 0);
   const max = Math.max(1, ...datos.map(([, n]) => n));
   const filas = orden ? datos.slice(0, 7) : datos;
   return (
@@ -349,7 +367,7 @@ function Lista({ titulo, datos, nombre, orden = true }: { titulo: string; datos:
             <li key={k}>
               <span className="ranking-t">{nombre(k)}</span>
               <span className="barra"><span style={{ width: `${(n / max) * 100}%` }} /></span>
-              <span className="ranking-n">{n}<small> · {Math.round((n / total) * 100)}%</small></span>
+              <span className="ranking-n" title={unidad ? `${n} ${unidad} de ${total}` : undefined}>{n}<small> · {Math.round((n / total) * 100)}%</small></span>
             </li>
           ))}
         </ul>

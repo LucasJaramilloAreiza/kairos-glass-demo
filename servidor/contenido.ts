@@ -69,20 +69,32 @@ export async function guardarContenido(req: Request, env: Entorno, pedir: typeof
 }
 
 /** POST /api/publicar → el borrador pasa a ser la versión publicada y se reconstruye la web. */
+function mismoContenido(a: Contenido, b: Contenido): boolean {
+  const sin = ({ actualizado: _a, por: _p, ...resto }: Contenido) => JSON.stringify(resto);
+  return sin(a) === sin(b);
+}
+
 export async function publicarContenido(req: Request, env: Entorno, pedir: typeof fetch = fetch): Promise<Response> {
   const s = await exigirSesion(req, env, true);
   if (s instanceof Response) return s;
   try {
-    const [b] = await redis(env, [['GET', CLAVE_BORRADOR]], pedir);
-    const c = leerJson(b.result);
+    const [b, p] = await redis(env, [['GET', CLAVE_BORRADOR], ['GET', CLAVE_PUBLICADO]], pedir);
+    let c = leerJson(b.result);
     if (!c) return json({ ok: false, error: 'sin-borrador' }, 409);
-    c.actualizado = Date.now();
-    c.por = s;
-    const texto = JSON.stringify(c);
-    await redis(env, [['SET', CLAVE_PUBLICADO, texto], ['LPUSH', CLAVE_HISTORIAL, texto], ['LTRIM', CLAVE_HISTORIAL, 0, MAX_HISTORIAL - 1]], pedir);
-    if (!env.DEPLOY_HOOK_URL) return json({ ok: true, desplegando: false, contenido: c });
+    const anterior = leerJson(p.result);
+    // Publicar sin cambios vuelve a actualizar la web, pero no crea otra versión en el historial.
+    const sinCambios = !!anterior && mismoContenido(anterior, c);
+    if (sinCambios) {
+      c = anterior!;
+    } else {
+      c.actualizado = Date.now();
+      c.por = s;
+      const texto = JSON.stringify(c);
+      await redis(env, [['SET', CLAVE_PUBLICADO, texto], ['LPUSH', CLAVE_HISTORIAL, texto], ['LTRIM', CLAVE_HISTORIAL, 0, MAX_HISTORIAL - 1]], pedir);
+    }
+    if (!env.DEPLOY_HOOK_URL) return json({ ok: true, desplegando: false, sinCambios, contenido: c });
     const r = await pedir(env.DEPLOY_HOOK_URL, { method: 'POST' });
-    return json({ ok: true, desplegando: r.ok, contenido: c });
+    return json({ ok: true, desplegando: r.ok, sinCambios, contenido: c });
   } catch (e) {
     return json({ ok: false, error: (e as Error).message }, 503);
   }

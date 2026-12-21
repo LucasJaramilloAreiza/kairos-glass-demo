@@ -43,7 +43,7 @@ export default function DialogoMensaje() {
         </div>
         <p className="texto-suave nota">
           {esDemo()
-            ? 'En la web publicada, este botón abre WhatsApp con el mensaje listo. Allí podrá adjuntar la foto antes de enviarlo.'
+            ? 'En la web publicada, este botón abre WhatsApp con el mensaje listo. Allí puede compartir la ubicación de la obra antes de enviarlo.'
             : 'Copie el mensaje o abra WhatsApp con el enlace.'}
         </p>
         <div className="acciones">

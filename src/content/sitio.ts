@@ -92,7 +92,7 @@ const base = {
     {
       id: 'banos', titulo: 'Divisiones de baño', cta: 'Cotizar una división', objeto: 'una división de baño',
       resumen: 'Paneles y puertas de vidrio templado para la ducha, a la medida.',
-      ayuda: '¿Qué ancho tiene la ducha? Si aún no lo sabe, puede empezar con una foto.',
+      ayuda: '¿Qué ancho tiene la ducha? Si aún no lo sabe, no importa: lo medimos en obra.',
       foto: ref('01-divisiones', 'Imagen de referencia. División transparente de ducha con puerta y tirador metálico.'),
       confirmado: false,
     },
@@ -135,7 +135,7 @@ const base = {
 
   // Orden de Nico: primero la cotización virtual, después la visita.
   pasos: [
-    { titulo: 'Escríbanos', texto: 'Díganos qué necesita y en qué municipio queda la obra. Si tiene una foto, también sirve.' },
+    { titulo: 'Escríbanos', texto: 'Díganos qué necesita y en qué municipio queda la obra.' },
     { titulo: 'Reciba la cotización', texto: 'Le enviamos la propuesta por WhatsApp, con materiales y tiempos.' },
     { titulo: 'Verificamos en obra', texto: 'Si la aprueba, vamos a la obra a confirmar las medidas.' },
     { titulo: 'Fabricamos e instalamos', texto: 'Fabricamos a la medida, instalamos y revisamos el resultado con usted.' },
@@ -178,7 +178,7 @@ const base = {
   // Preguntas frecuentes. Respuestas neutras: nada que Nicolás no haya confirmado (precios, plazos, garantía).
   preguntas: [
     { id: 'precio', p: '¿Cuánto cuesta un trabajo en vidrio templado?', r: 'Depende de las medidas, el tipo y el espesor del vidrio, los perfiles y los herrajes. Escríbanos por WhatsApp qué necesita y dónde queda la obra, y le enviamos una propuesta detallada.' },
-    { id: 'medidas', p: '¿Necesito tener las medidas exactas?', r: 'No. Para cotizar bastan medidas aproximadas o una foto. Las medidas exactas las tomamos en obra cuando usted aprueba la propuesta, antes de fabricar.' },
+    { id: 'medidas', p: '¿Necesito tener las medidas exactas?', r: 'No. Para cotizar basta con saber qué necesita y dónde queda la obra; si tiene medidas aproximadas o una foto, ayudan. Las medidas exactas las tomamos en obra cuando usted aprueba la propuesta, antes de fabricar.' },
     { id: 'templado', p: '¿Qué diferencia hay entre el vidrio templado y el común?', r: 'El templado pasa por un tratamiento térmico que lo hace mucho más resistente a golpes y cambios de temperatura. Si se rompe, se deshace en fragmentos pequeños, por eso se usa en duchas, barandas y puertas.' },
     { id: 'tiempos', p: '¿Cuánto se demora la instalación?', r: 'Depende del trabajo y del vidrio. La propuesta indica los tiempos previstos de fabricación e instalación antes de que usted apruebe.' },
     { id: 'zona', p: '¿Atienden en mi municipio?', r: 'Atendemos Bogotá, Chía, Cajicá, Cota, Zipaquirá, La Calera, Sopó, Funza, Mosquera, Tenjo y Soacha. Si su obra queda en otro lugar, escríbanos y revisamos la disponibilidad.' },
@@ -245,7 +245,7 @@ export function combinar(c: Contenido) {
       texto: usar(c.portada?.texto, base.portada.texto),
     },
     servicios: servicios.filter((s) => (s as ServicioWeb & { visible: boolean }).visible),
-    pasos: c.pasos?.length === 4 ? c.pasos : base.pasos,
+    pasos: base.pasos.map((q, i) => ({ titulo: usar(c.pasos?.[i]?.titulo, q.titulo), texto: usar(c.pasos?.[i]?.texto, q.texto) })),
     preguntas: base.preguntas.map((q) => ({ ...q, p: usar(c.preguntas?.[q.id]?.p, q.p), r: usar(c.preguntas?.[q.id]?.r, q.r) })),
     mensaje: { cierre: usar(c.mensaje?.cierre, base.mensaje.cierre) },
   };
