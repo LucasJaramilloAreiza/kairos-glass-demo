@@ -6,6 +6,7 @@ import { borrarEventos, escucharEventos, leerEventos, remoto, type Evento } from
 import SelectorTema from '../components/SelectorTema';
 // El editor solo lo baja quien abre «Editar la web»: no pesa en la página pública.
 const Editor = lazy(() => import('../components/admin/Editor'));
+import type { SeccionEditor } from '../components/admin/Editor';
 import Historial, { nombreFuente } from '../components/admin/Historial';
 
 /**
@@ -33,6 +34,53 @@ const nombreServicio = (id: string) => sitio.servicios.find((s) => s.id === id)?
 const nombreZona = (id: string) => sitio.zonas.find((z) => z.id === id)?.nombre ?? (id === 'otra' ? 'Otro lugar' : id === 'sin_elegir' ? 'Sin elegir' : id);
 
 type Periodo = 'hora' | 'hoy' | 'todo';
+
+const ICONOS = {
+  resumen: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
+  visitas: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  comportamiento: 'M5 3l13 8-6 1.5L9 19z',
+  vivo: 'M3 12h4l3-8 4 16 3-8h4',
+  inicio: 'M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11',
+  contacto: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1',
+  portada: 'M3 11l9-7 9 7M5 10v10h14V10',
+  capas: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
+  pasos: 'M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10',
+  preguntas: 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 18h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18',
+  chat: 'M4 5h16v11H8l-4 4z',
+  reloj: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18',
+  ojo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+  meta: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 12h.01',
+};
+
+type Vista = 'resumen' | 'visitas' | 'comportamiento' | 'vivo' | 'e-inicio' | 'e-contacto' | 'e-portada' | 'e-servicios' | 'e-pasos' | 'e-preguntas' | 'e-mensaje' | 'e-publicaciones';
+const VISTAS: { id: Vista; grupo: 'Métricas' | 'Editar la web'; titulo: string; desc: string; icono: string }[] = [
+  { id: 'resumen', grupo: 'Métricas', titulo: 'Resumen', desc: 'Cómo va la web: visitas, clics a WhatsApp y la tendencia por día.', icono: ICONOS.resumen },
+  { id: 'visitas', grupo: 'Métricas', titulo: 'Visitas y fuentes', desc: 'De dónde llegan las visitas (redes, Google, campañas) y cuántas terminan en WhatsApp.', icono: ICONOS.visitas },
+  { id: 'comportamiento', grupo: 'Métricas', titulo: 'Comportamiento', desc: 'Qué servicios y zonas eligen, hasta dónde bajan y dónde deciden escribir.', icono: ICONOS.comportamiento },
+  { id: 'vivo', grupo: 'Métricas', titulo: 'Actividad en vivo', desc: 'Cada acción de los visitantes, al instante. Sin datos personales.', icono: ICONOS.vivo },
+  { id: 'e-inicio', grupo: 'Editar la web', titulo: 'Pendientes', desc: 'Lo que falta para tener la web completa y cómo publicar cambios.', icono: ICONOS.inicio },
+  { id: 'e-contacto', grupo: 'Editar la web', titulo: 'Contacto', desc: 'WhatsApp, correo y horario que se muestran en la web.', icono: ICONOS.contacto },
+  { id: 'e-portada', grupo: 'Editar la web', titulo: 'Portada', desc: 'El título y el texto que se ven al entrar.', icono: ICONOS.portada },
+  { id: 'e-servicios', grupo: 'Editar la web', titulo: 'Servicios y fotos', desc: 'Nombre, descripción, botón y fotos del carrusel de cada servicio.', icono: ICONOS.capas },
+  { id: 'e-pasos', grupo: 'Editar la web', titulo: 'Cómo trabajamos', desc: 'Los cuatro pasos del proceso.', icono: ICONOS.pasos },
+  { id: 'e-preguntas', grupo: 'Editar la web', titulo: 'Preguntas frecuentes', desc: 'Preguntas y respuestas que se muestran al final de la página.', icono: ICONOS.preguntas },
+  { id: 'e-mensaje', grupo: 'Editar la web', titulo: 'Mensaje de WhatsApp', desc: 'La frase con la que termina el mensaje que llega a WhatsApp.', icono: ICONOS.chat },
+  { id: 'e-publicaciones', grupo: 'Editar la web', titulo: 'Publicaciones', desc: 'Las últimas versiones publicadas, para volver a una anterior.', icono: ICONOS.reloj },
+];
+function desdeHash(h: string): Vista {
+  const x = h.replace(/^#/, '');
+  if (x === 'editar') return 'e-inicio';
+  const id = (x.startsWith('editar/') ? `e-${x.slice(7)}` : x) as Vista;
+  return VISTAS.some((v) => v.id === id) ? id : 'resumen';
+}
+
+type FiltroFeed = 'todo' | 'whatsapp' | 'visitas' | 'formulario';
+const NOMBRE_FILTRO: Record<FiltroFeed, string> = { todo: 'Todo', whatsapp: 'WhatsApp', visitas: 'Visitas', formulario: 'Formulario' };
+const GRUPO_FEED: Record<Exclude<FiltroFeed, 'todo'>, string[]> = {
+  whatsapp: ['whatsapp_click', 'copiar_mensaje'],
+  visitas: ['visita', 'seccion', 'scroll', 'faq'],
+  formulario: ['select_service', 'select_zone', 'quote_start', 'quote_error', 'medidas'],
+};
 
 function contar<T extends string>(lista: T[]) {
   const m = new Map<T, number>();
@@ -79,17 +127,18 @@ export default function Admin() {
   const [correo, setCorreo] = useState('');
   const [aviso, setAviso] = useState('');
   const [nuevo, setNuevo] = useState(0);
-  // Pestañas: métricas en vivo o edición de la web (#editar).
-  const [pestana, setPestana] = useState<'metricas' | 'editar'>('metricas');
+  // Secciones del panel en el hash: #resumen, #visitas… y #editar/contacto…
+  const [vista, setVista] = useState<Vista>('resumen');
   const [editorAbierto, setEditorAbierto] = useState(false);
-  useEffect(() => { if (pestana === 'editar') setEditorAbierto(true); }, [pestana]);
+  const [dias, setDias] = useState(30);
+  const [filtroFeed, setFiltroFeed] = useState<FiltroFeed>('todo');
+  useEffect(() => { if (vista.startsWith('e-')) setEditorAbierto(true); }, [vista]);
   useEffect(() => {
-    const leer = () => setPestana(location.hash === '#editar' ? 'editar' : 'metricas');
+    const leer = () => setVista(desdeHash(location.hash));
     leer();
     addEventListener('hashchange', leer);
     return () => removeEventListener('hashchange', leer);
   }, []);
-  const irA = (p: 'metricas' | 'editar') => { history.replaceState(null, '', p === 'editar' ? '#editar' : location.pathname); setPestana(p); };
   const ultimo = useRef(0);
 
   // Fuente local (solo en desarrollo y pruebas, sin servidor): otra pestaña de este navegador.
@@ -181,7 +230,7 @@ export default function Admin() {
       temas: contar(filtrados.filter((e) => e.e === 'tema').map((e) => String(e.p.valor))),
       medidas: contar(filtrados.filter((e) => e.e === 'medidas').map((e) => String(e.p.rango))),
       preguntas: contar(filtrados.filter((e) => e.e === 'faq').map((e) => String(e.p.id))),
-      feed: [...filtrados].reverse().filter((e) => e.e !== 'campo').slice(0, 40),
+      feed: [...filtrados].reverse().filter((e) => e.e !== 'campo').slice(0, 80),
     };
   }, [filtrados]);
 
@@ -240,108 +289,197 @@ export default function Admin() {
     );
   }
 
+  const ver = (v: Vista) => { history.replaceState(null, '', `#${v.replace('e-', 'editar/')}`); setVista(v); window.scrollTo({ top: 0 }); };
+  const info = VISTAS.find((x) => x.id === vista)!;
+  const enEditor = vista.startsWith('e-');
+  const enVivo = vista === 'resumen' || vista === 'comportamiento' || vista === 'vivo';
+  const feedVisible = filtroFeed === 'todo' ? m.feed : m.feed.filter((e) => GRUPO_FEED[filtroFeed].includes(e.e));
+
   return (
-    <div className="admin">
+    <div className="admin-app">
       {cabeza}
-      <header className="admin-cab">
-        <div>
-          <p className="eti">Panel · {sitio.nombre}</p>
-          <h1>{pestana === 'editar' ? 'Editar la web' : 'Interacciones en vivo'}</h1>
-          <div className="segmentos admin-pestanas" role="tablist" aria-label="Secciones del panel">
-            <button type="button" role="tab" aria-selected={pestana === 'metricas'} onClick={() => irA('metricas')}>Métricas</button>
-            <button type="button" role="tab" aria-selected={pestana === 'editar'} onClick={() => irA('editar')}>Editar la web</button>
-          </div>
+      <aside className="admin-lado" aria-label="Menú del panel">
+        <div className="lado-marca">
+          <span className="lado-logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 3h7v18H4zM13 3h7v8h-7zM13 13h7v8h-7z" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg></span>
+          <span><strong>Kairos <b>Glass</b></strong><small>Panel de la web</small></span>
         </div>
-        <div className="admin-acc">
+        <nav className="lado-nav">
+          {(['Métricas', 'Editar la web'] as const).map((g) => (
+            <div key={g} className="lado-grupo">
+              <p className="lado-titulo">{g}</p>
+              <ul>
+                {VISTAS.filter((x) => x.grupo === g).map((x) => (
+                  <li key={x.id}>
+                    <a href={`#${x.id.replace('e-', 'editar/')}`} aria-current={vista === x.id ? 'page' : undefined}
+                      onClick={(e) => { e.preventDefault(); ver(x.id); }}>
+                      <Icono d={x.icono} />
+                      <span>{x.titulo}</span>
+                      {x.id === 'vivo' && m.feed.length > 0 && <span className="lado-num">{m.feed.length}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div className="lado-pie">
           <span className={`pulso ${estado}`} aria-live="polite">
-            {estado === 'vivo' ? (remoto ? 'En vivo · todos los dispositivos' : 'En vivo · este navegador (modo local)') : estado === 'error' ? 'Sin conexión con el registro' : 'Conectando…'}
+            {estado === 'vivo' ? (remoto ? 'En vivo' : 'En vivo · modo local') : estado === 'error' ? 'Sin conexión' : 'Conectando…'}
           </span>
-          {pestana === 'metricas' && <div className="segmentos" role="radiogroup" aria-label="Periodo de las métricas en vivo" title="Periodo de las tarjetas en vivo. El historial por día tiene su propio selector.">
-            {(['hora', 'hoy', 'todo'] as Periodo[]).map((p) => (
-              <button key={p} type="button" role="radio" aria-checked={periodo === p} onClick={() => setPeriodo(p)}>
-                {p === 'hora' ? 'Última hora' : p === 'hoy' ? 'Hoy' : 'Recientes'}
-              </button>
-            ))}
-          </div>}
-          <SelectorTema />
-          <Link className="btn btn-borde btn-chico" to="/" target="_blank">Abrir la web</Link>
+          <div className="lado-fila">
+            <SelectorTema />
+            <Link className="btn btn-borde btn-chico" to="/" target="_blank">Ver la web ↗</Link>
+          </div>
           {correo && (
-            <span className="admin-cuenta">
+            <div className="admin-cuenta">
+              <span className="avatar" aria-hidden="true">{correo[0]?.toUpperCase()}</span>
               <span className="texto-suave" title={correo}>{correo}</span>
               <button type="button" className="btn btn-t btn-chico" onClick={cerrarSesion}>Salir</button>
-            </span>
+            </div>
           )}
         </div>
-      </header>
+      </aside>
 
-      {/* El editor queda montado al cambiar de pestaña para no perder cambios sin guardar. */}
-      {(editorAbierto || pestana === 'editar') && (
-        <div hidden={pestana !== 'editar'}>
-          <Suspense fallback={<p className="pulso" role="status">Cargando el editor…</p>}><Editor /></Suspense>
-        </div>
-      )}
-      {pestana === 'metricas' && <>
-      <section className="kpis" aria-label="Resumen">
-        <div className="kpi"><p>Visitas</p><strong>{m.sesiones}</strong><span>sesiones anónimas</span></div>
-        <div className="kpi"><p>Clics a WhatsApp</p><strong>{m.clics}</strong><span>intención de contacto</span></div>
-        <div className="kpi"><p>Conversión a WhatsApp</p><strong>{m.conversion}%</strong><span>visitas que abrieron el chat</span></div>
-        <div className="kpi"><p>Servicio más pedido</p><strong className="kpi-txt">{m.servicios[0] ? nombreServicio(m.servicios[0][0]) : '—'}</strong><span>{m.servicios[0] ? `${m.servicios[0][1]} selecciones` : 'sin datos aún'}</span></div>
-      </section>
-
-      <div className="admin-grid">
-        <Historial eventos={eventos} nuevo={nuevo} />
-
-        <section className="tarjeta-admin ancho" aria-labelledby="t-embudo">
-          <h2 id="t-embudo">Embudo de la visita a WhatsApp</h2>
-          <ol className="embudo">
-            {m.embudo.map((f, i) => (
-              <li key={f.t}>
-                <span className="embudo-t">{f.t}</span>
-                <span className="barra"><span style={{ width: `${(f.n / max) * 100}%` }} /></span>
-                <span className="embudo-n">{f.n}{i > 0 && m.embudo[i - 1].n ? <small> · {Math.round((f.n / m.embudo[i - 1].n) * 100)}%</small> : null}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <Lista titulo="Servicios elegidos" datos={m.servicios} nombre={nombreServicio} />
-        <Lista titulo="Zonas elegidas" datos={m.zonas} nombre={nombreZona} base={m.sesiones} unidad="visitas" />
-        <Lista titulo="Desde dónde abren WhatsApp" datos={m.lugares} nombre={(k) => LUGAR[k] ?? k} />
-        <Lista titulo="Dispositivos" datos={m.dispositivos} nombre={(k) => DISPOSITIVO[k] ?? k} />
-        <Lista titulo="Secciones vistas" datos={m.secciones} nombre={(k) => SECCION[k] ?? k} base={m.sesiones} unidad="visitas" />
-        <Lista titulo="Hasta dónde bajan" datos={m.scroll} nombre={(k) => `${k} % de la página`} orden={false} base={m.sesiones} unidad="visitas" />
-        <Lista titulo="Errores del formulario" datos={m.errores} nombre={(k) => ERROR[k] ?? k} />
-        <Lista titulo="Tamaño de los proyectos (medidas escritas)" datos={m.medidas} nombre={(k) => RANGO[k] ?? k} />
-        <Lista titulo="Preguntas frecuentes abiertas" datos={m.preguntas} nombre={pregunta} />
-        <Lista titulo="Tema elegido a mano" datos={m.temas} nombre={(k) => ({ claro: 'Claro', oscuro: 'Oscuro', sistema: 'Sistema' }[k] ?? k)} />
-
-        <section className="tarjeta-admin ancho" aria-labelledby="t-feed">
-          <div className="feed-cab">
-            <h2 id="t-feed">Actividad en vivo</h2>
-            {!remoto && <button type="button" className="btn btn-t btn-chico" onClick={borrar}>Borrar datos de prueba</button>}
+      <main className="admin-main" id="contenido">
+        <header className="admin-top">
+          <div>
+            <p className="eti">{info.grupo}</p>
+            <h1>{info.grupo === 'Editar la web' && info.id === 'e-inicio' ? 'Editar la web' : info.titulo}</h1>
+            <p className="texto-suave admin-desc">{info.desc}</p>
           </div>
-          {m.feed.length === 0 ? (
-            <p className="texto-suave vacio">Abra la web en otra pestaña{remoto ? ' o en un celular' : ''} y toque un servicio, una zona del mapa o el botón de WhatsApp. Los eventos aparecen aquí al instante.</p>
-          ) : (
-            <ul className="feed">
-              {m.feed.map((ev, i) => (
-                <li key={`${ev.t}-${i}`} className={`feed-${ev.e}`}>
-                  <time>{hora(ev.t)}</time>
-                  <span className="feed-e">{ETIQUETA[ev.e] ?? ev.e}</span>
-                  <span className="feed-d">{describir(ev)}</span>
-                  <span className="feed-disp">{DISPOSITIVO[ev.d]}</span>
-                </li>
+          {enVivo && (
+            <div className="segmentos" role="radiogroup" aria-label="Periodo">
+              {(['hora', 'hoy', 'todo'] as Periodo[]).map((p) => (
+                <button key={p} type="button" role="radio" aria-checked={periodo === p} onClick={() => setPeriodo(p)}>
+                  {p === 'hora' ? 'Última hora' : p === 'hoy' ? 'Hoy' : 'Recientes'}
+                </button>
               ))}
-            </ul>
+            </div>
           )}
-        </section>
-      </div>
+        </header>
 
-      <p className="admin-nota texto-suave">
-        Solo se registran códigos (servicio, zona, sección y dispositivo). No se guardan nombres, teléfonos ni mensajes.
-        Un clic a WhatsApp indica intención: las conversaciones recibidas, las cotizaciones y los pedidos los confirma el taller.
-      </p>
-      </>}
+        {/* El editor queda montado al cambiar de sección para no perder cambios sin guardar. */}
+        {(editorAbierto || enEditor) && (
+          <div hidden={!enEditor}>
+            <Suspense fallback={<p className="pulso" role="status">Cargando el editor…</p>}>
+              <Editor seccion={(enEditor ? vista.slice(2) : 'inicio') as SeccionEditor} irA={(x) => ver(`e-${x}` as Vista)} />
+            </Suspense>
+          </div>
+        )}
+
+        {vista === 'resumen' && <>
+          <section className="kpis" aria-label="Resumen del periodo">
+            <Kpi titulo="Visitas" valor={m.sesiones} nota="sesiones anónimas" d={ICONOS.ojo} />
+            <Kpi titulo="Clics a WhatsApp" valor={m.clics} nota="intención de contacto" d={ICONOS.chat} />
+            <Kpi titulo="Conversión" valor={`${m.conversion} %`} nota="visitas que abrieron WhatsApp" d={ICONOS.meta} />
+            <Kpi titulo="Servicio más pedido" valor={m.servicios[0] ? nombreServicio(m.servicios[0][0]) : '—'} nota={m.servicios[0] ? `${m.servicios[0][1]} ${m.servicios[0][1] === 1 ? 'selección' : 'selecciones'}` : 'sin datos aún'} d={ICONOS.capas} texto />
+          </section>
+          <div className="admin-grid">
+            <Historial eventos={eventos} nuevo={nuevo} parte="tendencia" n={dias} setN={setDias} />
+            <section className="tarjeta-admin" aria-labelledby="t-embudo">
+              <h2 id="t-embudo">Embudo de la visita a WhatsApp</h2>
+              <ol className="embudo">
+                {m.embudo.map((f, i) => (
+                  <li key={f.t}>
+                    <span className="embudo-t">{f.t}</span>
+                    <span className="barra"><span style={{ width: `${(f.n / max) * 100}%` }} /></span>
+                    <span className="embudo-n">{f.n}{i > 0 && m.embudo[i - 1].n ? <small> · {Math.round((f.n / m.embudo[i - 1].n) * 100)}%</small> : null}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+            <section className="tarjeta-admin" aria-labelledby="t-ultimo">
+              <div className="feed-cab">
+                <h2 id="t-ultimo">Lo último</h2>
+                <button type="button" className="btn btn-t btn-chico" onClick={() => ver('vivo')}>Ver todo</button>
+              </div>
+              <Feed eventos={m.feed.slice(0, 6)} vacio="Aún no hay actividad en este periodo." />
+            </section>
+          </div>
+        </>}
+
+        {vista === 'visitas' && (
+          <div className="admin-grid">
+            <Historial eventos={eventos} nuevo={nuevo} parte="fuentes" n={dias} setN={setDias} />
+            <Lista titulo="Dispositivos" datos={m.dispositivos} nombre={(k) => DISPOSITIVO[k] ?? k} />
+          </div>
+        )}
+
+        {vista === 'comportamiento' && <>
+          <h2 className="admin-sub">Qué buscan</h2>
+          <div className="admin-grid">
+            <Lista titulo="Servicios elegidos" datos={m.servicios} nombre={nombreServicio} />
+            <Lista titulo="Zonas elegidas" datos={m.zonas} nombre={nombreZona} base={m.sesiones} unidad="visitas" />
+            <Lista titulo="Tamaño de los proyectos" datos={m.medidas} nombre={(k) => RANGO[k] ?? k} />
+          </div>
+          <h2 className="admin-sub">Cómo recorren la página</h2>
+          <div className="admin-grid">
+            <Lista titulo="Secciones vistas" datos={m.secciones} nombre={(k) => SECCION[k] ?? k} base={m.sesiones} unidad="visitas" />
+            <Lista titulo="Hasta dónde bajan" datos={m.scroll} nombre={(k) => `${k} % de la página`} orden={false} base={m.sesiones} unidad="visitas" />
+            <Lista titulo="Preguntas frecuentes abiertas" datos={m.preguntas} nombre={pregunta} />
+          </div>
+          <h2 className="admin-sub">Dónde deciden escribir</h2>
+          <div className="admin-grid">
+            <Lista titulo="Desde dónde abren WhatsApp" datos={m.lugares} nombre={(k) => LUGAR[k] ?? k} />
+            <Lista titulo="Errores del formulario" datos={m.errores} nombre={(k) => ERROR[k] ?? k} />
+            <Lista titulo="Tema elegido a mano" datos={m.temas} nombre={(k) => ({ claro: 'Claro', oscuro: 'Oscuro', sistema: 'Sistema' }[k] ?? k)} />
+          </div>
+        </>}
+
+        {vista === 'vivo' && (
+          <section className="tarjeta-admin ancho" aria-labelledby="t-feed">
+            <div className="feed-cab">
+              <h2 id="t-feed">Actividad en vivo</h2>
+              <div className="historial-acc">
+                <div className="segmentos" role="radiogroup" aria-label="Tipo de actividad">
+                  {(Object.keys(NOMBRE_FILTRO) as FiltroFeed[]).map((f) => (
+                    <button key={f} type="button" role="radio" aria-checked={filtroFeed === f} onClick={() => setFiltroFeed(f)}>{NOMBRE_FILTRO[f]}</button>
+                  ))}
+                </div>
+                {!remoto && <button type="button" className="btn btn-t btn-chico" onClick={borrar}>Borrar datos de prueba</button>}
+              </div>
+            </div>
+            <Feed eventos={feedVisible} vacio={`Abra la web en otra pestaña${remoto ? ' o en un celular' : ''} y toque un servicio, una zona del mapa o el botón de WhatsApp. Los eventos aparecen aquí al instante.`} />
+          </section>
+        )}
+
+        {!enEditor && (
+          <p className="admin-nota texto-suave">
+            Solo se registran códigos (servicio, zona, sección y dispositivo). No se guardan nombres, teléfonos ni mensajes.
+            Un clic a WhatsApp indica intención: las conversaciones recibidas, las cotizaciones y los pedidos los confirma el taller.
+          </p>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Feed({ eventos, vacio }: { eventos: Evento[]; vacio: string }) {
+  if (!eventos.length) return <p className="texto-suave vacio">{vacio}</p>;
+  return (
+    <ul className="feed">
+      {eventos.map((ev, i) => (
+        <li key={`${ev.t}-${i}`} className={`feed-${ev.e}`}>
+          <time>{hora(ev.t)}</time>
+          <span className="feed-e">{ETIQUETA[ev.e] ?? ev.e}</span>
+          <span className="feed-d">{describir(ev)}</span>
+          <span className="feed-disp">{DISPOSITIVO[ev.d]}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Icono({ d }: { d: string }) {
+  return <svg className="ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
+function Kpi({ titulo, valor, nota, d, texto }: { titulo: string; valor: string | number; nota: string; d: string; texto?: boolean }) {
+  return (
+    <div className="kpi">
+      <p><Icono d={d} />{titulo}</p>
+      <strong className={texto ? 'kpi-txt' : undefined}>{valor}</strong>
+      <span>{nota}</span>
     </div>
   );
 }

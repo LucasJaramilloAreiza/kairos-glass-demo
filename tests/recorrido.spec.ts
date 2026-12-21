@@ -123,7 +123,8 @@ test('el panel /admin recibe los eventos en vivo, sin datos personales', async (
   await web.getByRole('link', { name: 'Cotizar un espejo' }).click();
   await web.locator('.mas-datos summary').click();
   await web.locator('#f-nombre').fill('Ana (ficticio)');
-  await expect(admin.locator('.feed')).toContainText('Espejos a medida');
+  await admin.getByRole('link', { name: 'Actividad en vivo' }).click();
+  await expect(admin.locator('.feed').first()).toContainText('Espejos a medida');
   const guardado = await web.evaluate(() => localStorage.getItem('kg-eventos') ?? '');
   expect(guardado).not.toContain('Ana');
 });
@@ -136,6 +137,8 @@ test('sin problemas serios de accesibilidad, en ambos temas', async ({ browser }
       await page.goto(ruta);
       await page.evaluate(() => document.querySelectorAll('[data-aparecer],[data-stagger]').forEach((e) => e.classList.add('visible')));
       await page.waitForTimeout(700);
+      // El contraste se mide con los colores finales, no a mitad de una transición.
+      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
       const { violations } = await new AxeBuilder({ page }).analyze();
       const serios = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
       expect(serios, `${colorScheme} ${ruta} ` + JSON.stringify(serios.map((v) => [v.id, v.nodes.map((n) => n.target)]))).toEqual([]);
@@ -209,12 +212,14 @@ test('carrusel de servicios: con una sola foto no muestra controles', async ({ p
 test('editor del panel: valida el WhatsApp y guarda el borrador (modo local)', async ({ page }) => {
   page.on('dialog', (d) => d.accept());
   await page.goto('/admin/#editar');
-  await expect(page.getByRole('heading', { name: 'Editar la web' })).toBeVisible();
-  const wa = page.getByLabel(/WhatsApp \(57/);
+  await expect(page.getByRole('heading', { name: 'Editar la web', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'Contacto' }).click();
+  const wa = page.getByLabel(/WhatsApp \(celular/);
   await wa.fill('3001');
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
   await expect(page.locator('.editor-aviso')).toContainText('10 dígitos del celular');
   await wa.fill('300 000 0002');
+  await page.getByRole('link', { name: 'Portada' }).click();
   await page.getByLabel('Palabra destacada').fill('a su medida');
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
   await expect(page.locator('.editor-aviso')).toContainText('Borrador guardado');
@@ -236,6 +241,7 @@ test('panel: historial por día y de dónde llegan las visitas (utm de Instagram
   const admin = await context.newPage();
   await admin.goto('/admin/');
   await expect(admin.getByRole('heading', { name: 'Últimos 30 días' })).toBeVisible();
+  await admin.getByRole('link', { name: 'Visitas y fuentes' }).click();
   const fuentes = admin.locator('.tabla-fuentes').first();
   await expect(fuentes).toContainText('Instagram');
   await expect(fuentes.locator('tbody tr').first()).toContainText('100 %');
@@ -243,12 +249,24 @@ test('panel: historial por día y de dónde llegan las visitas (utm de Instagram
   await expect(admin.locator('.enlace-caja code')).toContainText('utm_source=instagram');
 });
 
-test('editor del panel: cambiar de pestaña no borra lo que no se ha guardado', async ({ page }) => {
-  await page.goto('/admin/#editar');
+test('panel por secciones: cambiar de sección no borra lo que no se ha guardado', async ({ page }) => {
+  await page.goto('/admin/#editar/portada');
   await page.getByLabel('Palabra destacada').fill('sin guardar');
-  await page.getByRole('tab', { name: 'Métricas' }).click();
-  await expect(page.getByRole('heading', { name: 'Interacciones en vivo' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Editar la web' }).click();
+  await expect(page.locator('.vista-portada')).toContainText('sin guardar');
+  await page.getByRole('link', { name: 'Comportamiento' }).click();
+  await expect(page.getByRole('heading', { name: 'Comportamiento', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'Portada' }).click();
   await expect(page.getByLabel('Palabra destacada')).toHaveValue('sin guardar');
   await expect(page.getByText('Cambios sin guardar')).toBeVisible();
+});
+
+test('página de servicio: especificaciones y botón que llega al formulario con el servicio elegido', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.tarjeta').first().getByRole('link', { name: 'Ver tipos y especificaciones' }).click();
+  await expect(page).toHaveURL(/\/servicios\/banos\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Divisiones de baño');
+  await expect(page.locator('.ficha')).toContainText('Templado de seguridad');
+  await page.getByRole('link', { name: 'Cotizar una división' }).first().click();
+  await expect(page.locator('#f-servicio')).toHaveValue('banos');
+  await expect(page.locator('#f-zona')).toBeFocused();
 });

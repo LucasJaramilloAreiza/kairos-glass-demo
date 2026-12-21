@@ -11,7 +11,8 @@ import { copyFileSync, readFileSync, readdirSync, statSync, writeFileSync } from
 import { join } from 'node:path';
 
 const URL_SITIO = 'https://kairosglass.com';
-const INDEXABLES = ['/', '/politica-de-datos/'];
+const SERVICIOS = ['banos', 'ventaneria', 'fachadas', 'espejos', 'pasamanos', 'techos'];
+const INDEXABLES = ['/', ...SERVICIOS.map((s) => `/servicios/${s}/`), '/politica-de-datos/'];
 
 function htmls(dir) {
   return readdirSync(dir).flatMap((n) => {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { definido, esDemo, servicioPorId, sitio } from '../../content/sitio';
 import { registrar } from '../../lib/medicion';
-import { abrirWhatsApp, actualizar, useSeleccion } from '../../lib/seleccion';
+import { abrirWhatsApp, actualizar, irAlFormulario, useSeleccion } from '../../lib/seleccion';
 import { enlaceWhatsApp, redactarMensaje } from '../../lib/whatsapp';
 import Medidas, { medidaValida, rangoArea } from '../Medidas';
 
@@ -33,6 +33,7 @@ export default function Contacto() {
   const empezado = useRef(false);
   const campos = useRef(new Set<string>());
   const seccion = useRef<HTMLElement>(null);
+  const detener = useRef<() => void>(() => {});
   const datosContacto = ([['WhatsApp', sitio.contacto.whatsapp], ['Correo', sitio.contacto.correo], ['Horario', sitio.contacto.horario]] as const)
     .filter(([, v]) => definido(v));
 
@@ -46,6 +47,13 @@ export default function Contacto() {
     if (valor('f-detalle')) setDetalle(valor('f-detalle'));
     if ((document.getElementById('f-autorizo') as HTMLInputElement | null)?.checked) setAutorizo(true);
     setListo(true);
+    // Desde la página de un servicio: /?servicio=banos#contacto llega con el servicio elegido.
+    const pedido = new URLSearchParams(location.search).get('servicio');
+    if (pedido && servicioPorId(pedido)) {
+      actualizar({ servicio: pedido });
+      history.replaceState(null, '', `${location.pathname}#contacto`);
+      setTimeout(irAlFormulario, 50);
+    }
   }, []);
 
   // «Cotizar una división» o una zona del mapa: mostrar el formulario y enfocar lo que falta.
@@ -65,12 +73,18 @@ export default function Contacto() {
         if (r.top < 0 || r.bottom > innerHeight) destino.scrollIntoView({ behavior: 'auto', block: 'center' });
       };
       // Se espera a que el desplazamiento termine (scrollY quieto) antes de corregir.
+      // Si la persona toca, desplaza o escribe mientras tanto, no se corrige nada.
+      detener.current();
       let antes = -1, quieto = 0, vueltas = 0;
       const vigilar = setInterval(() => {
         quieto = scrollY === antes ? quieto + 1 : 0;
         antes = scrollY;
-        if (quieto >= 2 || ++vueltas > 30) { clearInterval(vigilar); corregir(); }
+        if (quieto >= 2 || ++vueltas > 30) { parar(); corregir(); }
       }, 100);
+      const eventos = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+      const parar = () => { clearInterval(vigilar); eventos.forEach((n) => removeEventListener(n, parar)); detener.current = () => {}; };
+      setTimeout(() => eventos.forEach((n) => addEventListener(n, parar, { passive: true })), 0);
+      detener.current = parar;
     });
     addEventListener('kg-ir-formulario', ir);
     return () => removeEventListener('kg-ir-formulario', ir);

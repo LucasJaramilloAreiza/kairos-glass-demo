@@ -27,6 +27,7 @@ export default function Servicios() {
             <div className="tarjeta-txt">
               <h3>{s.titulo}</h3>
               <p>{s.resumen}</p>
+              <a className="enlace-detalle" href={`/servicios/${s.id}/`}>Ver tipos y especificaciones</a>
               <a
                 className="enlace-cta"
                 href="#contacto"

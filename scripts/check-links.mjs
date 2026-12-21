@@ -1,6 +1,6 @@
 // Revisa enlaces internos y anclas en dist/, metadatos y encabezados. Lista los marcadores POR-DEFINIR visibles.
 import { readFileSync, existsSync } from 'node:fs';
-const paginas = ['dist/index.html', 'dist/politica-de-datos/index.html', 'dist/404.html'];
+const paginas = ['dist/index.html', 'dist/politica-de-datos/index.html', 'dist/404.html', ...['banos', 'ventaneria', 'fachadas', 'espejos', 'pasamanos', 'techos'].map((s) => `dist/servicios/${s}/index.html`)];
 let fallos = 0;
 const mal = (m) => { fallos++; console.error('✗ ' + m); };
 for (const f of paginas) {
@@ -8,7 +8,8 @@ for (const f of paginas) {
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
   for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
     if (/^(https?:|mailto:|tel:)/.test(href)) continue;
-    const [ruta, ancla] = href.split('#');
+    const [conQuery, ancla] = href.split('#');
+    const ruta = conQuery.split('?')[0];
     if (ruta) {
       const destino = ruta.endsWith('/') ? `dist${ruta}index.html` : existsSync(`dist${ruta}`) ? `dist${ruta}` : `dist${ruta}/index.html`;
       if (!existsSync(destino)) mal(`${f}: enlace roto ${href}`);

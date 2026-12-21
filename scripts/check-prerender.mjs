@@ -4,6 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 const paginas = {
   'dist/index.html': { debe: '<h1', indexable: true, jsonld: true },
   'dist/politica-de-datos/index.html': { debe: '<h1', indexable: true },
+  ...Object.fromEntries(['banos', 'ventaneria', 'fachadas', 'espejos', 'pasamanos', 'techos'].map((s) => [`dist/servicios/${s}/index.html`, { debe: 'Especificaciones habituales', indexable: true }])),
   'dist/404.html': { debe: 'noindex' },
   'dist/admin/index.html': { debe: 'noindex' },
 };

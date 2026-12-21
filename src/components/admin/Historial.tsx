@@ -49,8 +49,7 @@ function cambio(actual: number, antes: number, n: number): { texto: string; tipo
   return { texto: `${p > 0 ? '+' : ''}${p} % frente a los ${n} días anteriores`, tipo: p > 0 ? 'sube' : p < 0 ? 'baja' : 'igual' };
 }
 
-export default function Historial({ eventos, nuevo }: { eventos: Evento[]; nuevo: number }) {
-  const [n, setN] = useState(30);
+export default function Historial({ eventos, nuevo, parte, n, setN }: { eventos: Evento[]; nuevo: number; parte: 'tendencia' | 'fuentes'; n: number; setN: (n: number) => void }) {
   const [dias, setDias] = useState<Dia[] | null>(null);
   const [error, setError] = useState(false);
   // Las fechas dependen del reloj: se dibuja solo en el navegador para no chocar con el HTML del build.
@@ -103,20 +102,23 @@ export default function Historial({ eventos, nuevo }: { eventos: Evento[]; nuevo
   const cV = cambio(visitas, visitasAntes, n), cW = cambio(wa, waAntes, n);
   const dif = conv - convAntes;
 
-  return (
-    <>
-      <section className="tarjeta-admin ancho historial" aria-labelledby="t-historial">
-        <div className="feed-cab">
-          <h2 id="t-historial">Últimos {n} días</h2>
-          <div className="historial-acc">
-            <div className="segmentos" role="radiogroup" aria-label="Días del historial">
-              {[7, 30, 90].map((x) => (
-                <button key={x} type="button" role="radio" aria-checked={n === x} onClick={() => setN(x)}>{x} días</button>
-              ))}
-            </div>
-            <button type="button" className="btn btn-borde btn-chico" onClick={exportar}>Exportar CSV</button>
-          </div>
+  const cab = (titulo: string, id: string) => (
+    <div className="feed-cab">
+      <h2 id={id}>{titulo}</h2>
+      <div className="historial-acc">
+        <div className="segmentos" role="radiogroup" aria-label="Días del historial">
+          {[7, 30, 90].map((x) => (
+            <button key={x} type="button" role="radio" aria-checked={n === x} onClick={() => setN(x)}>{x} días</button>
+          ))}
         </div>
+        <button type="button" className="btn btn-borde btn-chico" onClick={exportar}>Exportar CSV</button>
+      </div>
+    </div>
+  );
+
+  if (parte === 'tendencia') return (
+      <section className="tarjeta-admin ancho historial" aria-labelledby="t-historial">
+        {cab(`Últimos ${n} días`, 't-historial')}
         <div className="historial-kpis">
           <Dato titulo="Visitas" valor={visitas} nota={cV.texto} tipo={cV.tipo} />
           <Dato titulo="Clics a WhatsApp" valor={wa} nota={cW.texto} tipo={cW.tipo} />
@@ -136,9 +138,12 @@ export default function Historial({ eventos, nuevo }: { eventos: Evento[]; nuevo
           </table></div>
         </details>
       </section>
+  );
 
-      <section className="tarjeta-admin ancho" aria-labelledby="t-fuentes">
-        <h2 id="t-fuentes">De dónde llegan las visitas</h2>
+  return (
+    <>
+      <section className="tarjeta-admin ancho historial" aria-labelledby="t-fuentes">
+        {cab(`De dónde llegan las visitas · últimos ${n} días`, 't-fuentes')}
         {filasFuente.length === 0 ? <p className="texto-suave vacio">Sin datos aún. Cuando arranque la pauta, aquí se ve cuántas visitas y clics trae cada red.</p> : (
           <div className="tabla-caja" tabIndex={0} role="region" aria-label="Tabla de fuentes"><table className="tabla-fuentes">
             <thead><tr><th scope="col">Fuente</th><th scope="col">Visitas</th><th scope="col">Clics a WhatsApp</th><th scope="col">Conversión</th></tr></thead>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { combinar, sitioBase, src } from '../../content/sitio';
 import {
   ANCHOS_PANEL, LIMITES, MAX_BYTES_FOTO, MAX_FOTOS_SERVICIO, correoValido, extension, normalizarWhatsapp, sanearContenido, whatsappValido,
@@ -60,7 +60,9 @@ async function prepararFoto(archivo: File): Promise<{ partes: Record<string, str
 
 const vistaFoto = (f: FotoSubida) => fotosLocales.get(f.id) ?? (remoto ? `/api/fotos?id=${f.id}&w=480` : `/imagenes/panel/${f.id}-480.${extension(f)}`);
 
-export default function Editor() {
+export type SeccionEditor = 'inicio' | 'contacto' | 'portada' | 'servicios' | 'pasos' | 'preguntas' | 'mensaje' | 'publicaciones';
+
+export default function Editor({ seccion, irA }: { seccion: SeccionEditor; irA: (s: SeccionEditor) => void }) {
   const [estado, setEstado] = useState<Estado>('cargando');
   const [c, setC] = useState<Contenido>({ version: 1 });
   const [publicado, setPublicado] = useState<Contenido | null>(null);
@@ -69,6 +71,7 @@ export default function Editor() {
   const [cambios, setCambios] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
   const [subiendo, setSubiendo] = useState('');
+  const [servicioActivo, setServicioActivo] = useState(sitioBase.servicios[0]?.id ?? '');
 
   useEffect(() => {
     (async () => {
@@ -238,22 +241,30 @@ export default function Editor() {
         )}
       </div>
 
-      <p className="editor-nota texto-suave">
-        Si deja un campo vacío, la web usa el texto que trae por defecto (el que se ve en gris). «Guardar borrador» no cambia la web: los cambios llegan al tocar «Publicar cambios».
-      </p>
+      {seccion === 'inicio' && <>
+        <Pendientes c={c} vista={vista} irA={irA} />
+        <section className="tarjeta-admin ancho editor-bloque" aria-labelledby="t-como">
+          <h2 id="t-como">Cómo funciona</h2>
+          <ol className="editor-pasos-ayuda">
+            <li><strong>Edite</strong><span className="texto-suave">Elija una sección en el menú. Si deja un campo vacío, la web usa el texto que trae por defecto (el que se ve en gris).</span></li>
+            <li><strong>Guarde el borrador</strong><span className="texto-suave">Queda guardado para seguir después. La web todavía no cambia.</span></li>
+            <li><strong>Publique</strong><span className="texto-suave">«Publicar cambios» actualiza la web en 1 a 2 minutos. Cada publicación queda en «Publicaciones» por si quiere volver atrás.</span></li>
+          </ol>
+        </section>
+      </>}
 
-      <Pendientes c={c} vista={vista} />
-
-      <Bloque titulo="Datos de contacto" nota="El WhatsApp real reemplaza el número de prueba: los botones abren ese chat.">
-        <Campo etiqueta="WhatsApp (57 + celular)" valor={c.contacto?.whatsapp ?? ''} ejemplo="573001234567" max={12} modo="tel"
+      {seccion === 'contacto' && <Bloque titulo="Datos de contacto" nota="El WhatsApp real reemplaza el número de prueba: los botones abren ese chat.">
+        <Campo etiqueta="WhatsApp (celular)" valor={c.contacto?.whatsapp ?? ''} ejemplo="300 123 4567" max={12} modo="tel"
           onCambio={(v) => cambiar((x) => { (x.contacto ??= {}).whatsapp = v.replace(/[^0-9]/g, ''); return x; })} />
         <Campo etiqueta="Correo" valor={c.contacto?.correo ?? ''} ejemplo="contacto@kairosglass.com" max={254} modo="email"
           onCambio={(v) => cambiar((x) => { (x.contacto ??= {}).correo = v.trim(); return x; })} />
         <Campo etiqueta="Horario" valor={c.contacto?.horario ?? ''} ejemplo="Lunes a sábado, 8:00 a. m. a 5:00 p. m." max={LIMITES.titulo}
           onCambio={(v) => cambiar((x) => { (x.contacto ??= {}).horario = v; return x; })} />
-      </Bloque>
+      </Bloque>}
 
-      <Bloque titulo="Portada">
+      {seccion === 'portada' && <Bloque titulo="Portada" nota="Lo primero que ve el visitante. A la derecha, cómo queda.">
+        <div className="editor-con-vista">
+        <div className="editor-campos">
         <div className="editor-fila">
           <Campo etiqueta="Título, línea 1" valor={c.portada?.titulo1 ?? ''} ejemplo={b.portada.titulo[0]} max={LIMITES.corto}
             onCambio={(v) => cambiar((x) => { (x.portada ??= {}).titulo1 = v; return x; })} />
@@ -264,10 +275,32 @@ export default function Editor() {
         </div>
         <Campo etiqueta="Texto" valor={c.portada?.texto ?? ''} ejemplo={b.portada.texto} max={LIMITES.texto} largo
           onCambio={(v) => cambiar((x) => { (x.portada ??= {}).texto = v; return x; })} />
-      </Bloque>
+        </div>
+        <figure className="vista-portada" aria-label="Vista previa de la portada">
+          <figcaption>Vista previa</figcaption>
+          <p className="vista-eti">{sitioBase.nombre}</p>
+          <p className="vista-titulo">{vista.portada.titulo[0]}<br />{vista.portada.titulo[1]} <b>{vista.portada.destacado}</b></p>
+          <p className="vista-texto">{vista.portada.texto}</p>
+          <span className="vista-btn">Cotizar por WhatsApp</span>
+        </figure>
+        </div>
+      </Bloque>}
 
-      <Bloque titulo="Servicios" nota={`Cada servicio muestra sus fotos en un carrusel (hasta ${MAX_FOTOS_SERVICIO}). Las fotos se recortan solas en formato 3:2.`}>
-        {b.servicios.map((base) => {
+      {seccion === 'servicios' && <Bloque titulo="Servicios" nota={`Cada servicio muestra sus fotos en un carrusel (hasta ${MAX_FOTOS_SERVICIO}). Las fotos se recortan solas en formato 3:2.`}>
+        <div className="editor-selector" role="tablist" aria-label="Servicio a editar">
+          {b.servicios.map((base) => {
+            const e = s(base.id);
+            const n = (e.fotos?.length ?? 0) + (base.foto && !e.sinFotoBase ? 1 : 0);
+            return (
+              <button key={base.id} type="button" role="tab" aria-selected={servicioActivo === base.id} onClick={() => setServicioActivo(base.id)}
+                className={e.visible === false ? 'oculto' : ''}>
+                <strong>{e.titulo || base.titulo}</strong>
+                <small>{e.visible === false ? 'Oculto' : `${n} foto${n === 1 ? '' : 's'}`}</small>
+              </button>
+            );
+          })}
+        </div>
+        {b.servicios.filter((base) => base.id === servicioActivo).map((base) => {
           const e = s(base.id);
           const visible = e.visible !== false;
           const fotos = e.fotos ?? [];
@@ -337,9 +370,9 @@ export default function Editor() {
             </article>
           );
         })}
-      </Bloque>
+      </Bloque>}
 
-      <Bloque titulo="Cómo trabajamos (4 pasos)">
+      {seccion === 'pasos' && <Bloque titulo="Cómo trabajamos (4 pasos)" nota="Los cuatro pasos que explican el proceso, en orden.">
         {b.pasos.map((p, i) => (
           <div key={i} className="editor-fila">
             <Campo etiqueta={`Paso ${i + 1}`} valor={c.pasos?.[i]?.titulo ?? ''} ejemplo={p.titulo} max={LIMITES.corto}
@@ -348,9 +381,9 @@ export default function Editor() {
               onCambio={(v) => cambiar((x) => { x.pasos = (x.pasos ?? b.pasos.map(() => ({ titulo: '', texto: '' }))).map((q, j) => (j === i ? { ...q, texto: v } : q)); return x; })} />
           </div>
         ))}
-      </Bloque>
+      </Bloque>}
 
-      <Bloque titulo="Preguntas frecuentes">
+      {seccion === 'preguntas' && <Bloque titulo="Preguntas frecuentes" nota="Las respuestas también ayudan a aparecer en Google.">
         {b.preguntas.map((q) => (
           <div key={q.id} className="editor-pregunta">
             <Campo etiqueta="Pregunta" valor={c.preguntas?.[q.id]?.p ?? ''} ejemplo={q.p} max={LIMITES.titulo}
@@ -359,17 +392,17 @@ export default function Editor() {
               onCambio={(v) => cambiar((x) => { ((x.preguntas ??= {})[q.id] ??= {}).r = v; return x; })} />
           </div>
         ))}
-      </Bloque>
+      </Bloque>}
 
-      <Bloque titulo="Mensaje de WhatsApp" nota="Así termina el mensaje que el cliente le envía desde la web.">
+      {seccion === 'mensaje' && <Bloque titulo="Mensaje de WhatsApp" nota="Así termina el mensaje que el cliente le envía desde la web.">
         <Campo etiqueta="Frase final" valor={c.mensaje?.cierre ?? ''} ejemplo={b.mensaje.cierre} max={LIMITES.titulo}
           onCambio={(v) => cambiar((x) => { (x.mensaje ??= {}).cierre = v; return x; })} />
         <p className="editor-ejemplo">
           <span className="texto-suave">Ejemplo:</span> Hola, Kairos Glass. Quisiera cotizar {vista.servicios[0]?.objeto ?? 'una división de baño'} en Chía. {vista.mensaje.cierre}
         </p>
-      </Bloque>
+      </Bloque>}
 
-      <Bloque titulo="Historial de publicaciones" nota="Las últimas 15 versiones publicadas. «Restaurar» la carga como borrador: revísela y publíquela si quiere volver a ella.">
+      {seccion === 'publicaciones' && <Bloque titulo="Historial de publicaciones" nota="Las últimas 15 versiones publicadas. «Restaurar» la carga como borrador: revísela y publíquela si quiere volver a ella.">
         {historial.length === 0 ? <p className="texto-suave vacio">Aún no se ha publicado nada desde el panel.</p> : (
           <ol className="editor-historial">
             {historial.map((h, i) => (
@@ -389,7 +422,7 @@ export default function Editor() {
             ))}
           </ol>
         )}
-      </Bloque>
+      </Bloque>}
 
     </div>
   );
@@ -411,26 +444,33 @@ function resumen(h: Contenido): string {
 }
 
 /** Lista de lo que falta para salir en vivo, como el «checklist de configuración» de los CMS. */
-function Pendientes({ c, vista }: { c: Contenido; vista: ReturnType<typeof combinar> }) {
+function Pendientes({ c, vista, irA }: { c: Contenido; vista: ReturnType<typeof combinar>; irA: (s: SeccionEditor) => void }) {
   const fotosReales = vista.servicios.reduce((a, s) => a + s.fotos.filter((f) => f.origen === 'obra').length, 0);
   const conCarrusel = vista.servicios.filter((s) => s.fotos.length > 1).length;
-  const items = [
-    { ok: !!c.contacto?.whatsapp, t: 'Número de WhatsApp Business', d: 'Sin él, la web solo muestra el mensaje en pantalla.' },
-    { ok: !!c.contacto?.correo, t: 'Correo de contacto' },
-    { ok: !!c.contacto?.horario, t: 'Horario de atención' },
-    { ok: conCarrusel >= vista.servicios.length, t: 'Varias fotos en cada servicio', d: `${conCarrusel} de ${vista.servicios.length} servicios con carrusel.` },
-    { ok: fotosReales > 0, t: 'Fotos reales de obras', d: fotosReales ? `${fotosReales} subidas.` : 'Generan más confianza que las de referencia.' },
+  const items: { ok: boolean; t: string; d?: string; ir: SeccionEditor }[] = [
+    { ok: !!c.contacto?.whatsapp, t: 'Número de WhatsApp Business', d: 'Sin él, la web solo muestra el mensaje en pantalla.', ir: 'contacto' },
+    { ok: !!c.contacto?.correo, t: 'Correo de contacto', ir: 'contacto' },
+    { ok: !!c.contacto?.horario, t: 'Horario de atención', ir: 'contacto' },
+    { ok: conCarrusel >= vista.servicios.length, t: 'Varias fotos en cada servicio', d: `${conCarrusel} de ${vista.servicios.length} servicios con carrusel.`, ir: 'servicios' },
+    { ok: fotosReales > 0, t: 'Fotos reales de obras', d: fotosReales ? `${fotosReales} subidas.` : 'Generan más confianza que las de referencia.', ir: 'servicios' },
   ];
   const listos = items.filter((x) => x.ok).length;
+  const pct = Math.round((listos / items.length) * 100);
   return (
-    <section className="tarjeta-admin ancho editor-bloque" aria-labelledby="t-pendientes">
-      <h2 id="t-pendientes">Para tener la web completa · {listos} de {items.length}</h2>
-      <span className="barra"><span style={{ width: `${(listos / items.length) * 100}%` }} /></span>
+    <section className="tarjeta-admin ancho editor-bloque pendientes" aria-labelledby="t-pendientes">
+      <div className="pendientes-cab">
+        <div className="anillo" style={{ '--p': pct } as CSSProperties} role="img" aria-label={`${listos} de ${items.length} listos`}><span>{listos}/{items.length}</span></div>
+        <div>
+          <h2 id="t-pendientes">Para tener la web completa</h2>
+          <p className="texto-suave">{listos === items.length ? 'Todo listo.' : `Faltan ${items.length - listos}. Toque cada uno para completarlo.`}</p>
+        </div>
+      </div>
       <ul className="editor-pendientes">
         {items.map((x) => (
           <li key={x.t} className={x.ok ? 'hecho' : ''}>
-            <span aria-hidden="true">{x.ok ? '✓' : '○'}</span>
-            <span><strong>{x.t}</strong>{x.ok ? <span className="sr-only"> (listo)</span> : <span className="sr-only"> (falta)</span>}{x.d && <span className="texto-suave"> · {x.d}</span>}</span>
+            <span className="pend-ico" aria-hidden="true">{x.ok ? '✓' : ''}</span>
+            <span className="pend-txt"><strong>{x.t}</strong>{x.ok ? <span className="sr-only"> (listo)</span> : <span className="sr-only"> (falta)</span>}{x.d && <span className="texto-suave">{x.d}</span>}</span>
+            {!x.ok && <button type="button" className="btn btn-borde btn-chico" onClick={() => irA(x.ir)}>Completar</button>}
           </li>
         ))}
       </ul>
@@ -441,7 +481,7 @@ function Pendientes({ c, vista }: { c: Contenido; vista: ReturnType<typeof combi
 function Bloque({ titulo, nota, children }: { titulo: string; nota?: string; children: ReactNode }) {
   return (
     <section className="tarjeta-admin ancho editor-bloque">
-      <h2>{titulo}</h2>
+      <h2 className="sr-only">{titulo}</h2>
       {nota && <p className="texto-suave editor-nota">{nota}</p>}
       {children}
     </section>
