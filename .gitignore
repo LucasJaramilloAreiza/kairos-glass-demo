@@ -8,3 +8,7 @@ playwright-report/
 .lighthouseci/
 shots/
 .vercel/
+
+# Fotos que el build baja del panel
+public/imagenes/panel/*
+!public/imagenes/panel/.gitkeep

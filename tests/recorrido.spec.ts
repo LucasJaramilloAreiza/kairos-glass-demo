@@ -26,9 +26,9 @@ test('la portada tiene las secciones, una tarjeta por servicio y las 11 zonas de
 
 test('primero se cotiza por chat y después se verifica en obra', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.lead')).toContainText('Cuando apruebe la propuesta, verificamos las medidas en obra');
+  await expect(page.locator('.lead')).toContainText('si aprueba, verificamos las medidas en obra');
   const pasos = await page.locator('.lamina h3').allTextContents();
-  expect(pasos).toEqual(['Comparta su proyecto', 'Reciba la cotización', 'Verificamos en obra', 'Fabricamos e instalamos']);
+  expect(pasos).toEqual(['Escríbanos', 'Reciba la cotización', 'Verificamos en obra', 'Fabricamos e instalamos']);
 });
 
 test('prueba de aceptación: «Cotizar una división» en Soacha muestra el mensaje en pantalla (demo)', async ({ page }) => {
@@ -37,6 +37,9 @@ test('prueba de aceptación: «Cotizar una división» en Soacha muestra el mens
   await expect(page.locator('#f-servicio')).toHaveValue('banos');
   await expect(page.locator('#f-zona')).toBeFocused();
   await page.locator('#f-zona').selectOption('soacha');
+  // Lo opcional va plegado: el formulario solo pide servicio y municipio.
+  await expect(page.locator('#f-detalle')).not.toBeVisible();
+  await page.locator('.mas-datos summary').click();
   await page.locator('#f-detalle').fill('Tengo una foto y el ancho aproximado es 1,20 m');
 
   // Sin autorización no avanza.
@@ -48,7 +51,7 @@ test('prueba de aceptación: «Cotizar una división» en Soacha muestra el mens
   await page.getByRole('button', { name: /ver mensaje para whatsapp/i }).click();
   const burbuja = page.locator('.chat-burbuja');
   await expect(burbuja).toBeVisible();
-  await expect(burbuja).toContainText('Hola, Kairos Glass. Quisiera cotizar una división de baño en Soacha. Tengo una foto y el ancho aproximado es 1,20 m.');
+  await expect(burbuja).toContainText('Hola, Kairos Glass. Quisiera cotizar una división de baño en Soacha. Tengo una foto y el ancho aproximado es 1,20 m. Les comparto la ubicación de la obra.');
   // En la demo nunca se abre el número ficticio.
   expect(await page.evaluate(() => (window as unknown as { __abierto: string[] }).__abierto.length)).toBe(0);
   // No se pide teléfono.
@@ -117,6 +120,7 @@ test('el panel /admin recibe los eventos en vivo, sin datos personales', async (
   const web = await context.newPage();
   await web.goto('/');
   await web.getByRole('link', { name: 'Cotizar un espejo' }).click();
+  await web.locator('.mas-datos summary').click();
   await web.locator('#f-nombre').fill('Ana (ficticio)');
   await expect(admin.locator('.feed')).toContainText('Espejos a medida');
   const guardado = await web.evaluate(() => localStorage.getItem('kg-eventos') ?? '');
@@ -164,6 +168,7 @@ test('medidas con dibujo a escala: van al mensaje y al panel solo como franja de
   await page.goto('/');
   await page.getByRole('link', { name: 'Cotizar una división' }).click();
   await page.locator('#f-zona').selectOption('chia');
+  await page.locator('.mas-datos summary').click();
   await page.getByLabel('Ancho (cm)').fill('120');
   await page.getByLabel('Alto (cm)').fill('190');
   await page.getByLabel('Alto (cm)').blur();
@@ -191,4 +196,27 @@ test('en celular el formulario aparece antes de los datos de contacto', async ({
   const form = await page.locator('#contacto form').boundingBox();
   const datos = await page.locator('#contacto .datos').boundingBox();
   expect(form!.y).toBeLessThan(datos!.y);
+});
+
+test('carrusel de servicios: con una sola foto no muestra controles', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.tarjeta').first().locator('img')).toHaveCount(1);
+  await expect(page.locator('.carrusel-btn')).toHaveCount(0);
+});
+
+test('editor del panel: valida el WhatsApp y guarda el borrador (modo local)', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  await page.goto('/admin/#editar');
+  await expect(page.getByRole('heading', { name: 'Editar la web' })).toBeVisible();
+  const wa = page.getByLabel(/WhatsApp \(57/);
+  await wa.fill('3001');
+  await page.getByRole('button', { name: 'Guardar borrador' }).click();
+  await expect(page.locator('.editor-aviso')).toContainText('57 y los 10 dígitos');
+  await wa.fill('573000000002');
+  await page.getByLabel('Palabra destacada').fill('a su medida');
+  await page.getByRole('button', { name: 'Guardar borrador' }).click();
+  await expect(page.locator('.editor-aviso')).toContainText('Borrador guardado');
+  const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('kg-contenido-borrador') ?? '{}'));
+  expect(guardado.contacto.whatsapp).toBe('573000000002');
+  expect(guardado.portada.destacado).toBe('a su medida');
 });

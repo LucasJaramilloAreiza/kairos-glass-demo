@@ -1,4 +1,4 @@
-import { numeroWhatsApp, servicioPorId, zonaPorId } from '../content/sitio';
+import { numeroWhatsApp, servicioPorId, sitio, zonaPorId } from '../content/sitio';
 
 export interface DatosCotizacion {
   nombre?: string;
@@ -18,7 +18,7 @@ const limpio = (t?: string) => (t ?? '').replace(/\s+/g, ' ').trim();
 
 /**
  * Redacta el mensaje de cotización.
- * Ej.: «Hola, Kairos Glass. Quisiera cotizar una división de baño en Soacha. Tengo una foto…».
+ * Ej.: «Hola, Kairos Glass. Quisiera cotizar una división de baño en Soacha. Les comparto la ubicación de la obra.».
  */
 export function redactarMensaje(d: DatosCotizacion = {}): string {
   const nombre = limpio(d.nombre);
@@ -39,7 +39,8 @@ export function redactarMensaje(d: DatosCotizacion = {}): string {
   }
   const detalle = limpio(d.detalle);
   if (detalle) partes.push(/[.?!]$/.test(detalle) ? detalle : `${detalle}.`);
-  if (objeto && !/foto/i.test(detalle)) partes.push('¿Les sirve si les envío una foto?');
+  // Cierre corto (editable en el panel): se pide solo la ubicación.
+  if (objeto || lugar) partes.push(sitio.mensaje.cierre);
   return partes.join(' ');
 }
 

@@ -1,5 +1,6 @@
 /* Tokens de Kairos Glass · dirección A «luz a través del vidrio» (elegida el 16/12/2026).
-   Paleta PROPUESTA: se ajusta al logo de Kairos cuando llegue.
+   Paleta AZUL (pedido de Nicolás en la reunión del 19/12/2026): azul noche, aluminio y un acento de
+   vidrio azul cielo. Se ajusta al logo de Kairos cuando llegue.
    Dos temas: oscuro (grafito) y claro (hielo). Por defecto sigue al sistema; el visitante puede fijarlo.
    Contraste AA verificado con scripts/contraste.mjs. */
 @font-face {
@@ -17,15 +18,15 @@
 
 :root {
   /* Paleta base */
-  --grafito-950: #0c1014;
-  --grafito-900: #12171c;
-  --grafito-800: #1a2128;
-  --grafito-700: #26303a;
-  --aluminio-300: #b9c2cb;
-  --hielo: #f2f7f9;
-  --vidrio: #8fd6c6;
-  --vidrio-rgb: 143 214 198;
-  --tinta-btn: #0c1014;
+  --grafito-950: #08111d;
+  --grafito-900: #0d1828;
+  --grafito-800: #142338;
+  --grafito-700: #1e3150;
+  --aluminio-300: #b6c4d6;
+  --hielo: #f1f6fc;
+  --vidrio: #74bdf2;
+  --vidrio-rgb: 116 189 242;
+  --tinta-btn: #08111d;
 
   /* Tipografía */
   --f-titulo: 'Sora', system-ui, sans-serif;
@@ -54,47 +55,47 @@
   --fondo-2: var(--grafito-900);
   --superficie: rgb(255 255 255 / 0.045);
   --superficie-2: rgb(255 255 255 / 0.015);
-  --campo: rgb(12 16 20 / 0.6);
+  --campo: rgb(8 17 29 / 0.6);
   --texto: var(--hielo);
   --texto-suave: var(--aluminio-300);
   --acento: var(--vidrio);
   --acento-texto: var(--vidrio);
-  --borde: rgb(214 226 232 / 0.14);
-  --borde-fuerte: rgb(214 226 232 / 0.3);
+  --borde: rgb(206 222 242 / 0.14);
+  --borde-fuerte: rgb(206 222 242 / 0.3);
   --sombra: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 30px 60px -30px rgb(0 0 0 / 0.7);
   --error: #ffb4a8;
-  --cabecera: rgb(12 16 20 / 0.72);
+  --cabecera: rgb(8 17 29 / 0.72);
   --mapa-texto: var(--aluminio-300);
   --halo: rgb(var(--vidrio-rgb) / 0.25);
   color-scheme: dark;
 }
 
 [data-tema='claro'] {
-  --fondo: #f3f6f7;
-  --fondo-2: #e8eef0;
+  --fondo: #f2f6fb;
+  --fondo-2: #e5edf7;
   --superficie: rgb(255 255 255 / 0.82);
   --superficie-2: rgb(255 255 255 / 0.55);
   --campo: #ffffff;
-  --texto: #0e1418;
-  --texto-suave: #48555f;
-  --acento: #8fd6c6;
-  --acento-texto: #126a5a;
-  --borde: rgb(14 20 24 / 0.11);
-  --borde-fuerte: rgb(14 20 24 / 0.24);
-  --sombra: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 24px 48px -30px rgb(20 40 48 / 0.35);
+  --texto: #0a1626;
+  --texto-suave: #44556b;
+  --acento: #74bdf2;
+  --acento-texto: #0a5aa6;
+  --borde: rgb(10 22 38 / 0.11);
+  --borde-fuerte: rgb(10 22 38 / 0.24);
+  --sombra: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 24px 48px -30px rgb(16 40 72 / 0.35);
   --error: #a3271a;
-  --cabecera: rgb(243 246 247 / 0.78);
-  --mapa-texto: #3d4a53;
-  --halo: rgb(18 106 90 / 0.18);
+  --cabecera: rgb(242 246 251 / 0.78);
+  --mapa-texto: #3a4b62;
+  --halo: rgb(10 90 166 / 0.18);
   color-scheme: light;
 }
 
 /* Sin JavaScript: seguir al sistema. */
 @media (prefers-color-scheme: light) {
   :root:not([data-tema]) {
-    --fondo: #f3f6f7; --fondo-2: #e8eef0; --superficie: rgb(255 255 255 / 0.82); --superficie-2: rgb(255 255 255 / 0.55);
-    --campo: #ffffff; --texto: #0e1418; --texto-suave: #48555f; --acento-texto: #126a5a;
-    --borde: rgb(14 20 24 / 0.11); --borde-fuerte: rgb(14 20 24 / 0.24); --error: #a3271a; --cabecera: rgb(243 246 247 / 0.78);
-    --mapa-texto: #3d4a53; --halo: rgb(18 106 90 / 0.18); color-scheme: light;
+    --fondo: #f2f6fb; --fondo-2: #e5edf7; --superficie: rgb(255 255 255 / 0.82); --superficie-2: rgb(255 255 255 / 0.55);
+    --campo: #ffffff; --texto: #0a1626; --texto-suave: #44556b; --acento-texto: #0a5aa6;
+    --borde: rgb(10 22 38 / 0.11); --borde-fuerte: rgb(10 22 38 / 0.24); --error: #a3271a; --cabecera: rgb(242 246 251 / 0.78);
+    --mapa-texto: #3a4b62; --halo: rgb(10 90 166 / 0.18); color-scheme: light;
   }
 }

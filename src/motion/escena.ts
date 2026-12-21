@@ -64,9 +64,9 @@ export function iniciarEscena(c: HTMLCanvasElement, opciones: { suave: () => boo
     const k = movil() ? 0.7 : 1;
     trazo(q);
     const gr = g!.createLinearGradient(q[0][0], q[2][1], q[1][0], q[0][1]);
-    gr.addColorStop(0, `rgba(143,214,198,${(0.05 + luz * 0.28) * k})`);
-    gr.addColorStop(0.55, `rgba(242,247,249,${(0.02 + (1 - frente) * 0.08 + luz * 0.16) * k})`);
-    gr.addColorStop(1, `rgba(143,214,198,${0.02 * k})`);
+    gr.addColorStop(0, `rgba(116,189,242,${(0.05 + luz * 0.28) * k})`);
+    gr.addColorStop(0.55, `rgba(241,246,252,${(0.02 + (1 - frente) * 0.08 + luz * 0.16) * k})`);
+    gr.addColorStop(1, `rgba(116,189,242,${0.02 * k})`);
     g!.fillStyle = gr;
     g!.fill();
     if (!espejo && !ligero()) {
@@ -86,11 +86,11 @@ export function iniciarEscena(c: HTMLCanvasElement, opciones: { suave: () => boo
     }
     // Marco de aluminio, más brillante en los cantos que no miran a cámara (Fresnel).
     g!.lineWidth = espejo ? 1 : 1.4;
-    g!.strokeStyle = `rgba(214,226,232,${(0.22 + (1 - frente) * 0.35 + luz * 0.4) * k})`;
+    g!.strokeStyle = `rgba(206,222,242,${(0.22 + (1 - frente) * 0.35 + luz * 0.4) * k})`;
     trazo(q);
     g!.stroke();
-    // Canto del vidrio en verde.
-    g!.strokeStyle = `rgba(143,214,198,${(0.15 + luz * 0.5) * k})`;
+    // Canto del vidrio en azul.
+    g!.strokeStyle = `rgba(116,189,242,${(0.15 + luz * 0.5) * k})`;
     g!.lineWidth = 2.2;
     g!.beginPath();
     g!.moveTo(q[1][0], q[1][1]);

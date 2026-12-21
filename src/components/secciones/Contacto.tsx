@@ -53,7 +53,7 @@ export default function Contacto() {
       requestAnimationFrame(() => {
         const s = (document.getElementById('f-servicio') as HTMLSelectElement | null);
         const z = (document.getElementById('f-zona') as HTMLSelectElement | null);
-        const destino = !s?.value ? s : !z?.value ? z : document.getElementById('f-detalle');
+        const destino = !s?.value ? s : !z?.value ? z : document.getElementById('f-enviar');
         (destino as HTMLElement | null)?.focus({ preventScroll: true });
       });
     };
@@ -118,8 +118,7 @@ export default function Contacto() {
         <p className="eti" data-aparecer>Cotización</p>
         <h2 id="contacto-titulo" data-aparecer>Cuéntenos su proyecto</h2>
         <p className="texto-suave" data-aparecer>
-          Al abrir WhatsApp podrá revisar el mensaje y adjuntar una foto antes de enviarlo. Si aún no conoce las medidas,
-          empiece con el servicio y el municipio.
+          Solo necesitamos el servicio y el municipio de la obra. Lo demás es opcional y lo puede contar por WhatsApp.
         </p>
       </div>
       <div className="contacto-extra">
@@ -178,6 +177,8 @@ export default function Contacto() {
             {invalido('zonaOtra') && <p id="err-zonaOtra" className="error">{MENSAJES.zonaOtra}</p>}
           </div>
         )}
+        <details className="mas-datos" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) empezar('mas_datos'); }}>
+          <summary>Agregar medidas, nombre o detalles <span className="opcional">(opcional)</span></summary>
         <Medidas servicio={servicio} ancho={ancho} alto={alto} onAncho={setAncho} onAlto={setAlto}
           onFoco={() => empezar('medidas')} onListo={medirMedidas} />
         <div className="campo">
@@ -188,6 +189,7 @@ export default function Contacto() {
           <label htmlFor="f-detalle">Detalles <span className="opcional">(opcional)</span></label>
           <textarea id="f-detalle" rows={3} maxLength={400} value={detalle} placeholder={ayuda} onFocus={() => empezar('detalle')} onChange={(e) => setDetalle(e.target.value)} />
         </div>
+        </details>
         <p className="aviso">
           Kairos Glass usará estos datos solo para responder su solicitud por WhatsApp, según la{' '}
           <Link to="/politica-de-datos">política de tratamiento de datos</Link>. Este formulario no guarda información.
@@ -199,7 +201,7 @@ export default function Contacto() {
         </div>
         {invalido('autorizo') && <p id="err-autorizo" className="error" role="alert">{MENSAJES.autorizo}</p>}
         <div className="acciones">
-          <button className="btn btn-p" type="submit" disabled={!listo}>
+          <button id="f-enviar" className="btn btn-p" type="submit" disabled={!listo}>
             {esDemo() ? 'Ver mensaje para WhatsApp' : 'Continuar en WhatsApp'}
           </button>
           <button className="btn btn-t" type="button" onClick={copiar} disabled={!listo}>

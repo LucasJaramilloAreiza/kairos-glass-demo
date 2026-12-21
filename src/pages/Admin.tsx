@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Head } from 'vite-react-ssg';
 import { Link } from 'react-router-dom';
 import { sitio } from '../content/sitio';
 import { borrarEventos, escucharEventos, leerEventos, remoto, type Evento } from '../lib/medicion';
 import SelectorTema from '../components/SelectorTema';
+// El editor solo lo baja quien abre «Editar la web»: no pesa en la página pública.
+const Editor = lazy(() => import('../components/admin/Editor'));
 
 /**
  * Panel de interacciones. Lee los eventos anónimos en vivo:
@@ -75,6 +77,15 @@ export default function Admin() {
   const [correo, setCorreo] = useState('');
   const [aviso, setAviso] = useState('');
   const [nuevo, setNuevo] = useState(0);
+  // Pestañas: métricas en vivo o edición de la web (#editar).
+  const [pestana, setPestana] = useState<'metricas' | 'editar'>('metricas');
+  useEffect(() => {
+    const leer = () => setPestana(location.hash === '#editar' ? 'editar' : 'metricas');
+    leer();
+    addEventListener('hashchange', leer);
+    return () => removeEventListener('hashchange', leer);
+  }, []);
+  const irA = (p: 'metricas' | 'editar') => { history.replaceState(null, '', p === 'editar' ? '#editar' : location.pathname); setPestana(p); };
   const ultimo = useRef(0);
 
   // Fuente local (solo en desarrollo y pruebas, sin servidor): otra pestaña de este navegador.
@@ -230,19 +241,23 @@ export default function Admin() {
       <header className="admin-cab">
         <div>
           <p className="eti">Panel · {sitio.nombre}</p>
-          <h1>Interacciones en vivo</h1>
+          <h1>{pestana === 'editar' ? 'Editar la web' : 'Interacciones en vivo'}</h1>
+          <div className="segmentos admin-pestanas" role="tablist" aria-label="Secciones del panel">
+            <button type="button" role="tab" aria-selected={pestana === 'metricas'} onClick={() => irA('metricas')}>Métricas</button>
+            <button type="button" role="tab" aria-selected={pestana === 'editar'} onClick={() => irA('editar')}>Editar la web</button>
+          </div>
         </div>
         <div className="admin-acc">
           <span className={`pulso ${estado}`} aria-live="polite">
             {estado === 'vivo' ? (remoto ? 'En vivo · todos los dispositivos' : 'En vivo · este navegador (modo local)') : estado === 'error' ? 'Sin conexión con el registro' : 'Conectando…'}
           </span>
-          <div className="segmentos" role="radiogroup" aria-label="Periodo">
+          {pestana === 'metricas' && <div className="segmentos" role="radiogroup" aria-label="Periodo">
             {(['hora', 'hoy', 'todo'] as Periodo[]).map((p) => (
               <button key={p} type="button" role="radio" aria-checked={periodo === p} onClick={() => setPeriodo(p)}>
                 {p === 'hora' ? 'Última hora' : p === 'hoy' ? 'Hoy' : 'Todo'}
               </button>
             ))}
-          </div>
+          </div>}
           <SelectorTema />
           <Link className="btn btn-borde btn-chico" to="/" target="_blank">Abrir la web</Link>
           {correo && (
@@ -254,6 +269,7 @@ export default function Admin() {
         </div>
       </header>
 
+      {pestana === 'editar' ? <Suspense fallback={<p className="pulso" role="status">Cargando el editor…</p>}><Editor /></Suspense> : <>
       <section className="kpis" aria-label="Resumen">
         <div className="kpi"><p>Visitas</p><strong>{m.sesiones}</strong><span>sesiones anónimas</span></div>
         <div className="kpi"><p>Clics a WhatsApp</p><strong>{m.clics}</strong><span>intención de contacto</span></div>
@@ -312,6 +328,7 @@ export default function Admin() {
         Solo se registran códigos (servicio, zona, sección y dispositivo). No se guardan nombres, teléfonos ni mensajes.
         Un clic a WhatsApp indica intención: las conversaciones recibidas, las cotizaciones y los pedidos los confirma el taller.
       </p>
+      </>}
     </div>
   );
 }

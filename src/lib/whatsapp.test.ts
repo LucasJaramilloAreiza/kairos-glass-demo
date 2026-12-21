@@ -24,6 +24,10 @@ describe('redactarMensaje', () => {
     expect(redactarMensaje({ servicio: 'otro', servicioOtro: 'Puerta de ducha', zona: 'otra', zonaOtra: 'Facatativá' }))
       .toContain('Quisiera cotizar puerta de ducha en Facatativá. ¿Tienen disponibilidad en esa zona?');
   });
+  it('termina pidiendo solo la ubicación', () => {
+    expect(redactarMensaje({ servicio: 'banos', zona: 'soacha' }))
+      .toBe('Hola, Kairos Glass. Quisiera cotizar una división de baño en Soacha. Les comparto la ubicación de la obra.');
+  });
   it('sin datos arma un saludo simple', () => {
     expect(redactarMensaje()).toBe('Hola, Kairos Glass. Quisiera una cotización.');
   });

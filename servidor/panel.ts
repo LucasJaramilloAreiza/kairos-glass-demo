@@ -84,7 +84,7 @@ const cookie = (nombre: string, valor: string, maxAge: number) =>
 
 const SIN_CACHE = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 
-const json = (datos: unknown, estado = 200, extra: HeadersInit = {}) =>
+export const json = (datos: unknown, estado = 200, extra: HeadersInit = {}) =>
   new Response(JSON.stringify(datos), { status: estado, headers: { 'Content-Type': 'application/json', ...SIN_CACHE, ...extra } });
 
 function redirigir(destino: string, cookies: string[] = []): Response {
@@ -211,7 +211,7 @@ const NOMBRES = new Set(['visita', 'seccion', 'scroll', 'select_service', 'selec
   'quote_error', 'whatsapp_click', 'copiar_mensaje', 'tema', 'movimiento', 'menu', 'medidas', 'faq']);
 const VALOR = /^[a-z0-9_-]{1,40}$/;
 
-async function redis(env: Entorno, comandos: (string | number)[][], pedir: typeof fetch) {
+export async function redis(env: Entorno, comandos: (string | number)[][], pedir: typeof fetch) {
   const url = env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL;
   const token = env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN;
   if (!url || !token) throw new Error('sin-redis');
@@ -243,7 +243,7 @@ export function sanear(x: unknown) {
 }
 
 /** Rechaza peticiones que el navegador marca como de otro sitio. */
-function mismoOrigen(req: Request): boolean {
+export function mismoOrigen(req: Request): boolean {
   const origen = req.headers.get('origin');
   return !origen || origen === new URL(req.url).origin;
 }

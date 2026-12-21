@@ -10,7 +10,7 @@ interface Props {
 
 /**
  * Imagen con srcset y dimensiones fijas (CLS 0). Las referencias de IA llevan un sello mínimo,
- * discreto y del estilo de la página; el texto completo queda en el título y el alt.
+ * discreto y del estilo de la página; las del banco de imágenes, «Ref.». El texto completo queda en el título.
  */
 export default function Foto({ foto, sizes, principal = false, className = '' }: Props) {
   const [w, h] = foto.proporcion;
@@ -31,6 +31,11 @@ export default function Foto({ foto, sizes, principal = false, className = '' }:
       {foto.origen === 'referencia_ia' && (
         <span className="sello-ia" title="Imagen de referencia generada con IA. No es una obra de Kairos Glass.">
           Ref. IA
+        </span>
+      )}
+      {foto.origen === 'banco' && (
+        <span className="sello-ia" title="Imagen de referencia de un banco de imágenes. No es una obra de Kairos Glass.">
+          Ref.
         </span>
       )}
     </figure>

@@ -23,7 +23,7 @@ export function aplicarTema(p: Preferencia, guardar = false) {
   const t = resolver(p);
   raiz.dataset.tema = t;
   raiz.dataset.temaPref = p;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'claro' ? '#f3f6f7' : '#0c1014');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'claro' ? '#f2f6fb' : '#08111d');
   if (guardar) {
     try { p === 'sistema' ? localStorage.removeItem(CLAVE) : localStorage.setItem(CLAVE, p); } catch { /* nada */ }
   }

@@ -23,7 +23,7 @@ export function datosEstructurados() {
     '@type': 'HomeAndConstructionBusiness',
     '@id': `${sitio.url}/#negocio`,
     name: sitio.nombre,
-    description: `${sitio.eslogan}. Cotización por WhatsApp con fotos y medidas; verificación en obra tras la aprobación.`,
+    description: `${sitio.eslogan}. Cotización por WhatsApp; verificación de medidas en obra tras la aprobación.`,
     url: `${sitio.url}/`,
     image: imagenCompartir.url,
     logo: `${sitio.url}/favicon.svg`,

@@ -12,7 +12,7 @@ import Preguntas from '../components/secciones/Preguntas';
 
 const titulo = 'Kairos Glass · Vidrio templado y aluminio en Bogotá';
 const descripcion =
-  'Vidrio templado y aluminio en Bogotá y la Sabana. Cotice por WhatsApp con fotos y medidas. Verificamos en obra después de su aprobación.';
+  'Vidrio templado y aluminio en Bogotá y la Sabana. Cotice por WhatsApp: díganos qué necesita y dónde queda la obra. Verificamos medidas al aprobar.';
 
 export default function Inicio() {
   return (

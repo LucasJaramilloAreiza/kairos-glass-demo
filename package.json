@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite-react-ssg dev",
-    "build": "vite-react-ssg build && node scripts/postbuild.mjs",
+    "build": "node scripts/contenido-remoto.mjs && vite-react-ssg build && node scripts/postbuild.mjs",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

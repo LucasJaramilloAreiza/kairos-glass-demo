@@ -1,6 +1,6 @@
 import { sitio } from '../../content/sitio';
 import { elegirServicio } from '../../lib/seleccion';
-import Foto from '../Foto';
+import Carrusel from '../Carrusel';
 
 export default function Servicios() {
   return (
@@ -17,8 +17,8 @@ export default function Servicios() {
       <ul className="tarjetas" data-stagger="70">
         {sitio.servicios.map((s) => (
           <li key={s.id} className="tarjeta foco">
-            {s.foto ? (
-              <Foto foto={s.foto} sizes="(min-width: 1000px) 31vw, (min-width: 640px) 46vw, 76vw" />
+            {s.fotos.length ? (
+              <Carrusel fotos={s.fotos} titulo={s.titulo} sizes="(min-width: 1000px) 31vw, (min-width: 640px) 46vw, 76vw" />
             ) : (
               <div className="foto-caja foto-pendiente" role="img" aria-label={`${s.titulo}: foto de obra real pendiente`}>
                 <span aria-hidden="true">Foto de obra real · pendiente</span>
