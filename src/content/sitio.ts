@@ -12,7 +12,7 @@
  * y se aplica encima de estos valores con combinar().
  */
 
-import { detalleServicios, type DetalleServicio } from './detalle-servicios';
+import { detalleServicios, type DetalleServicio } from './detalle-servicios.js';
 import remoto from './contenido.json' with { type: 'json' };
 import { type Contenido } from './editable';
 
