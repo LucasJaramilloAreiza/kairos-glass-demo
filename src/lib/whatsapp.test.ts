@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { enlaceWhatsApp, redactarMensaje } from './whatsapp';
+import { enlaceWhatsApp, redactarMensaje, telefonoLegible } from './whatsapp';
 
 describe('enlaceWhatsApp', () => {
   it('usa el número de prueba mientras no hay número real', () => {
     expect(enlaceWhatsApp()).toBe('https://wa.me/573000000001');
+  });
+  it('muestra el celular como se lee en Colombia y no toca los marcadores', () => {
+    expect(telefonoLegible('573000000002')).toBe('300 000 0002');
+    expect(telefonoLegible('POR-DEFINIR-WHATSAPP')).toBe('POR-DEFINIR-WHATSAPP');
   });
   it('codifica el texto', () => {
     expect(new URL(enlaceWhatsApp('Hola, Kairos')).searchParams.get('text')).toBe('Hola, Kairos');

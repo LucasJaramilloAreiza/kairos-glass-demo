@@ -12,7 +12,9 @@ import { join } from 'node:path';
 
 const URL_SITIO = 'https://kairosglass.com';
 const SERVICIOS = ['banos', 'ventaneria', 'fachadas', 'espejos', 'pasamanos', 'techos'];
-const INDEXABLES = ['/', ...SERVICIOS.map((s) => `/servicios/${s}/`), '/politica-de-datos/'];
+// Un servicio oculto desde el panel no va en el sitemap: su página responde «no encontrada».
+const { servicios: editados = {} } = JSON.parse(readFileSync('src/content/contenido.json', 'utf8'));
+const INDEXABLES = ['/', ...SERVICIOS.filter((s) => editados[s]?.visible !== false).map((s) => `/servicios/${s}/`), '/politica-de-datos/'];
 
 function htmls(dir) {
   return readdirSync(dir).flatMap((n) => {

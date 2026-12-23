@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { combinar, sitioBase, src } from '../../content/sitio';
 import {
   ANCHOS_PANEL, LIMITES, MAX_BYTES_FOTO, MAX_FOTOS_SERVICIO, correoValido, extension, normalizarWhatsapp, sanearContenido, whatsappValido,
@@ -18,6 +18,8 @@ import { remoto } from '../../lib/medicion';
 const CLAVE_LOCAL = 'kg-contenido-borrador';
 const CLAVE_HISTORIAL_LOCAL = 'kg-contenido-historial';
 const fotosLocales = new Map<string, string>(); // id → URL temporal, solo en modo local
+
+const SESION_VENCIDA = 'La sesión venció. Entre con Google en otra pestaña y vuelva a intentarlo: lo que escribió sigue aquí.';
 
 type Estado = 'cargando' | 'listo' | 'guardando' | 'publicando' | 'error';
 
@@ -71,6 +73,10 @@ export default function Editor({ seccion, irA }: { seccion: SeccionEditor; irA: 
   const [publicarActivo, setPublicarActivo] = useState(false);
   const [cambios, setCambios] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  // Cuenta las ediciones: si alguien escribe mientras se guarda, la respuesta no pisa lo nuevo.
+  const ediciones = useRef(0);
+  /** Marca de tiempo del borrador que se ve en pantalla. */
+  const marca = useRef<number | undefined>(undefined);
   const [subiendo, setSubiendo] = useState('');
   const [servicioActivo, setServicioActivo] = useState(sitioBase.servicios[0]?.id ?? '');
 
@@ -87,6 +93,7 @@ export default function Editor({ seccion, irA }: { seccion: SeccionEditor; irA: 
         const j = await r.json() as { ok: boolean; borrador: Contenido | null; publicado: Contenido | null; historial?: Contenido[]; publicarActivo: boolean };
         if (!j.ok) throw new Error();
         setC(j.borrador ?? j.publicado ?? { version: 1 });
+        marca.current = j.borrador?.actualizado;
         setPublicado(j.publicado);
         setHistorial(j.historial ?? []);
         setPublicarActivo(j.publicarActivo);
@@ -105,6 +112,7 @@ export default function Editor({ seccion, irA }: { seccion: SeccionEditor; irA: 
 
   const cambiar = (f: (x: Contenido) => Contenido) => {
     setC((x) => f(structuredClone(x)));
+    ediciones.current++;
     setCambios(true);
     setAviso(null);
   };
@@ -123,20 +131,34 @@ export default function Editor({ seccion, irA }: { seccion: SeccionEditor; irA: 
     if (errores.length) { setAviso({ tipo: 'error', texto: errores[0] }); return false; }
     setEstado('guardando');
     const limpio = sanearContenido(c);
+    const alGuardar = ediciones.current;
+    let sigueEditando = false;
     try {
       if (remoto) {
-        const r = await fetch('/api/contenido', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(limpio) });
-        const j = await r.json() as { ok: boolean; contenido?: Contenido; error?: string };
-        if (!j.ok || !j.contenido) throw new Error(j.error === 'sesion' ? 'La sesión venció. Vuelva a entrar con Google.' : 'No se pudo guardar.');
-        setC(j.contenido);
+        const enviar = async () => {
+          const r = await fetch('/api/contenido', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(limpio) });
+          return await r.json() as { ok: boolean; contenido?: Contenido; error?: string };
+        };
+        let j = await enviar();
+        if (j.error === 'conflicto' && j.contenido) {
+          const otro = `${j.contenido.por ?? 'Otra persona'} guardó cambios después de que usted abrió el panel (${hora(j.contenido.actualizado)}).`;
+          if (!confirm(`${otro}\n\n¿Reemplazarlos con lo que usted tiene en pantalla?`)) throw new Error(`${otro} No se guardó nada: recargue la página para ver esos cambios.`);
+          limpio.actualizado = j.contenido.actualizado;
+          j = await enviar();
+        }
+        if (!j.ok || !j.contenido) throw new Error(j.error === 'sesion' ? SESION_VENCIDA : 'No se pudo guardar.');
+        const guardado = j.contenido;
+        sigueEditando = ediciones.current !== alGuardar;
+        setC(sigueEditando ? (x) => ({ ...x, actualizado: guardado.actualizado, por: guardado.por }) : guardado);
+        marca.current = guardado.actualizado;
       } else {
         limpio.actualizado = Date.now();
         localStorage.setItem(CLAVE_LOCAL, JSON.stringify(limpio));
         setC(limpio);
       }
-      setCambios(false);
+      setCambios(sigueEditando);
       setEstado('listo');
-      setAviso({ tipo: 'ok', texto: 'Borrador guardado. La web todavía no cambia: use «Publicar cambios» cuando esté listo.' });
+      setAviso({ tipo: 'ok', texto: sigueEditando ? 'Borrador guardado. Lo que escribió mientras tanto aún no: guarde de nuevo.' : 'Borrador guardado. La web todavía no cambia: use «Publicar cambios» cuando esté listo.' });
       return true;
     } catch (e) {
       setEstado('listo');
@@ -158,9 +180,12 @@ export default function Editor({ seccion, irA }: { seccion: SeccionEditor; irA: 
     }
     setEstado('publicando');
     try {
-      const r = await fetch('/api/publicar', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      const j = await r.json() as { ok: boolean; desplegando?: boolean; sinCambios?: boolean; contenido?: Contenido };
-      if (!j.ok) throw new Error();
+      const r = await fetch('/api/publicar', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ actualizado: marca.current }) });
+      const j = await r.json() as { ok: boolean; error?: string; desplegando?: boolean; sinCambios?: boolean; contenido?: Contenido };
+      if (!j.ok) throw new Error(j.error === 'sesion' ? SESION_VENCIDA
+        : j.error === 'sin-borrador' ? 'Todavía no hay cambios guardados para publicar.'
+        : j.error === 'conflicto' ? 'Otra persona guardó cambios en el borrador. Recargue la página, revíselos y publique.'
+        : 'No se pudo publicar. Inténtelo de nuevo.');
       setPublicado(j.contenido ?? null);
       if (j.contenido && !j.sinCambios) setHistorial((h) => [j.contenido!, ...h].slice(0, 15));
       setAviso({
@@ -171,8 +196,8 @@ export default function Editor({ seccion, irA }: { seccion: SeccionEditor; irA: 
           ? 'Publicado. La web se está actualizando y queda lista en 1 a 2 minutos.'
           : 'Quedó guardado como versión publicada, pero falta conectar la actualización automática (DEPLOY_HOOK_URL). Avísele a Kaizen.',
       });
-    } catch {
-      setAviso({ tipo: 'error', texto: 'No se pudo publicar. Inténtelo de nuevo.' });
+    } catch (e) {
+      setAviso({ tipo: 'error', texto: e instanceof SyntaxError || e instanceof TypeError ? 'No se pudo publicar. Revise la conexión e inténtelo de nuevo.' : (e as Error).message });
     }
     setEstado('listo');
   };
@@ -180,8 +205,10 @@ export default function Editor({ seccion, irA }: { seccion: SeccionEditor; irA: 
   const subir = async (servicio: string, archivos: FileList | null, origen: 'banco' | 'obra') => {
     if (!archivos?.length) return;
     const actuales = c.servicios?.[servicio]?.fotos?.length ?? 0;
+    const total = archivos.length; // el campo se vacía mientras suben: FileList queda en 0
     const lista = [...archivos].slice(0, Math.max(0, MAX_FOTOS_SERVICIO - actuales));
     if (!lista.length) { setAviso({ tipo: 'error', texto: `Cada servicio admite hasta ${MAX_FOTOS_SERVICIO} fotos.` }); return; }
+    const fallidas: string[] = [];
     for (const [i, archivo] of lista.entries()) {
       setSubiendo(`${servicio}: foto ${i + 1} de ${lista.length}…`);
       try {
@@ -202,10 +229,16 @@ export default function Editor({ seccion, irA }: { seccion: SeccionEditor; irA: 
           return x;
         });
       } catch {
-        setAviso({ tipo: 'error', texto: `No se pudo subir «${archivo.name}». Use una foto JPG, PNG o WebP.` });
+        fallidas.push(`«${archivo.name}»`);
       }
     }
     setSubiendo('');
+    // Al final, para que la siguiente foto no borre el aviso.
+    const avisos = [
+      fallidas.length ? `No se pudo subir ${fallidas.join(', ')}. Use fotos JPG, PNG o WebP.` : '',
+      total > lista.length ? `Cada servicio admite hasta ${MAX_FOTOS_SERVICIO} fotos: se omitieron ${total - lista.length}.` : '',
+    ].filter(Boolean);
+    if (avisos.length) setAviso({ tipo: 'error', texto: avisos.join(' ') });
   };
 
   if (estado === 'cargando') return <p className="pulso" role="status">Cargando el contenido…</p>;
@@ -255,7 +288,7 @@ export default function Editor({ seccion, irA }: { seccion: SeccionEditor; irA: 
       </>}
 
       {seccion === 'contacto' && <Bloque titulo="Datos de contacto" nota="El WhatsApp real reemplaza el número de prueba: los botones abren ese chat.">
-        <Campo etiqueta="WhatsApp (celular)" valor={c.contacto?.whatsapp ?? ''} ejemplo="300 123 4567" max={12} modo="tel"
+        <Campo etiqueta="WhatsApp (celular)" valor={c.contacto?.whatsapp ?? ''} ejemplo="300 123 4567" max={20} modo="tel"
           onCambio={(v) => cambiar((x) => { (x.contacto ??= {}).whatsapp = v.replace(/[^0-9]/g, ''); return x; })} />
         <Campo etiqueta="Correo" valor={c.contacto?.correo ?? ''} ejemplo="contacto@kairosglass.com" max={254} modo="email"
           onCambio={(v) => cambiar((x) => { (x.contacto ??= {}).correo = v.trim(); return x; })} />
@@ -416,7 +449,7 @@ export default function Editor({ seccion, irA }: { seccion: SeccionEditor; irA: 
                 </span>
                 {i > 0 && (
                   <button type="button" className="btn btn-borde btn-chico" disabled={ocupado}
-                    onClick={() => { if (confirm('¿Cargar esta versión como borrador? Lo que no haya guardado se pierde.')) { cambiar(() => structuredClone(h)); setAviso({ tipo: 'ok', texto: 'Versión cargada como borrador. Revísela y use «Publicar cambios» para volver a ella.' }); } }}>
+                    onClick={() => { if (confirm('¿Cargar esta versión como borrador? Lo que no haya guardado se pierde.')) { cambiar((x) => ({ ...structuredClone(h), actualizado: x.actualizado, por: x.por })); setAviso({ tipo: 'ok', texto: 'Versión cargada como borrador. Revísela y use «Publicar cambios» para volver a ella.' }); } }}>
                     Restaurar
                   </button>
                 )}
@@ -450,7 +483,7 @@ function Pendientes({ c, vista, irA }: { c: Contenido; vista: ReturnType<typeof 
   const fotosReales = vista.servicios.reduce((a, s) => a + s.fotos.filter((f) => f.origen === 'obra').length, 0);
   const conCarrusel = vista.servicios.filter((s) => s.fotos.length > 1).length;
   const items: { ok: boolean; t: string; d?: string; ir: SeccionEditor }[] = [
-    { ok: !!c.contacto?.whatsapp, t: 'Número de WhatsApp Business', d: 'Sin él, la web solo muestra el mensaje en pantalla.', ir: 'contacto' },
+    { ok: !!c.contacto?.whatsapp, t: 'Número de WhatsApp Business', d: c.contacto?.whatsapp ? undefined : 'Sin él, la web solo muestra el mensaje en pantalla.', ir: 'contacto' },
     { ok: !!c.contacto?.correo, t: 'Correo de contacto', ir: 'contacto' },
     { ok: !!c.contacto?.horario, t: 'Horario de atención', ir: 'contacto' },
     { ok: conCarrusel >= vista.servicios.length, t: 'Varias fotos en cada servicio', d: `${conCarrusel} de ${vista.servicios.length} servicios con carrusel.`, ir: 'servicios' },
@@ -464,7 +497,7 @@ function Pendientes({ c, vista, irA }: { c: Contenido; vista: ReturnType<typeof 
         <div className="anillo" style={{ '--p': pct } as CSSProperties} role="img" aria-label={`${listos} de ${items.length} listos`}><span>{listos}/{items.length}</span></div>
         <div>
           <h2 id="t-pendientes">Para tener la web completa</h2>
-          <p className="texto-suave">{listos === items.length ? 'Todo listo.' : `Faltan ${items.length - listos}. Toque cada uno para completarlo.`}</p>
+          <p className="texto-suave">{listos === items.length ? 'Todo listo.' : items.length - listos === 1 ? 'Falta 1. Tóquelo para completarlo.' : `Faltan ${items.length - listos}. Toque cada uno para completarlo.`}</p>
         </div>
       </div>
       <ul className="editor-pendientes">

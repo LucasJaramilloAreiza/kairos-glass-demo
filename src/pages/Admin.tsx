@@ -132,7 +132,10 @@ export default function Admin() {
   const [editorAbierto, setEditorAbierto] = useState(false);
   const [dias, setDias] = useState(30);
   const [filtroFeed, setFiltroFeed] = useState<FiltroFeed>('todo');
-  useEffect(() => { if (vista.startsWith('e-')) setEditorAbierto(true); }, [vista]);
+  // Con el editor abierto, una sesión vencida no lo cierra: se perdería lo que no se ha guardado.
+  const conEditor = useRef(false);
+  const [vencida, setVencida] = useState(false);
+  useEffect(() => { if (vista.startsWith('e-')) { setEditorAbierto(true); conEditor.current = true; } }, [vista]);
   useEffect(() => {
     const leer = () => setVista(desdeHash(location.hash));
     leer();
@@ -165,7 +168,12 @@ export default function Admin() {
     const traer = async () => {
       try {
         const r = await fetch(`/api/eventos?desde=${ultimo.current}`, { cache: 'no-store', credentials: 'same-origin' });
-        if (r.status === 401) { setEstado('entrar'); setEventos([]); clearInterval(id); return; }
+        if (r.status === 401) {
+          // Se sigue consultando: al entrar de nuevo en otra pestaña, el aviso se quita solo.
+          if (conEditor.current) { setVencida(true); return; }
+          setEstado('entrar'); setEventos([]); clearInterval(id); return;
+        }
+        setVencida(false);
         const j = await r.json() as { ok: boolean; eventos?: Evento[] };
         if (!j.ok || !j.eventos) { setEstado('error'); return; }
         setEstado('vivo');
@@ -246,6 +254,7 @@ export default function Admin() {
   };
 
   const cerrarSesion = async () => {
+    conEditor.current = false; setEditorAbierto(false); setVencida(false);
     await fetch('/api/auth/salir', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
     setCorreo(''); setEventos([]); setEstado('entrar');
   };
@@ -357,6 +366,12 @@ export default function Admin() {
             </div>
           )}
         </header>
+
+        {vencida && (
+          <p className="acceso-aviso" role="alert">
+            La sesión venció. Lo que escribió sigue aquí: <a href="/api/auth/entrar" target="_blank" rel="noopener">entre con Google en otra pestaña</a> y vuelva a esta para guardar.
+          </p>
+        )}
 
         {/* El editor queda montado al cambiar de sección para no perder cambios sin guardar. */}
         {(editorAbierto || enEditor) && (

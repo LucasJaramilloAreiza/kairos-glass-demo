@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { definido, esDemo, servicioPorId, sitio } from '../../content/sitio';
 import { registrar } from '../../lib/medicion';
 import { abrirWhatsApp, actualizar, irAlFormulario, useSeleccion } from '../../lib/seleccion';
-import { enlaceWhatsApp, redactarMensaje } from '../../lib/whatsapp';
+import { enlaceWhatsApp, redactarMensaje, telefonoLegible } from '../../lib/whatsapp';
 import Medidas, { medidaValida, rangoArea } from '../Medidas';
 
 type Error = 'servicio' | 'servicioOtro' | 'zona' | 'zonaOtra' | 'autorizo';
@@ -34,7 +34,7 @@ export default function Contacto() {
   const campos = useRef(new Set<string>());
   const seccion = useRef<HTMLElement>(null);
   const detener = useRef<() => void>(() => {});
-  const datosContacto = ([['WhatsApp', sitio.contacto.whatsapp], ['Correo', sitio.contacto.correo], ['Horario', sitio.contacto.horario]] as const)
+  const datosContacto = ([['WhatsApp', telefonoLegible(sitio.contacto.whatsapp)], ['Correo', sitio.contacto.correo], ['Horario', sitio.contacto.horario]] as const)
     .filter(([, v]) => definido(v));
 
   // Si la persona tocó el formulario antes de que cargara el JavaScript (el HTML llega primero),

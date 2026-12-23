@@ -20,7 +20,7 @@ const MAX_HISTORIAL = 15;
 // Las fotos se guardan en base64 bajo claveFoto(id, ancho).
 export const claveFoto = (id: string, ancho: number) => `kg:foto:${id}:${ancho}`;
 
-const MAX_CUERPO = 64_000;
+const MAX_CUERPO = 200_000;
 
 async function exigirSesion(req: Request, env: Entorno, escribir: boolean): Promise<string | Response> {
   if (escribir) {
@@ -50,7 +50,11 @@ export async function leerContenido(req: Request, env: Entorno, pedir: typeof fe
   }
 }
 
-/** PUT /api/contenido → guarda el borrador (no cambia la web). */
+/**
+ * PUT /api/contenido → guarda el borrador (no cambia la web).
+ * «actualizado» dice sobre qué borrador se editó: si otra persona guardó después, responde 409 con ese
+ * borrador en lugar de pisarlo. Para reemplazarlo, el panel reenvía con la marca del borrador actual.
+ */
 export async function guardarContenido(req: Request, env: Entorno, pedir: typeof fetch = fetch): Promise<Response> {
   const s = await exigirSesion(req, env, true);
   if (s instanceof Response) return s;
@@ -58,9 +62,12 @@ export async function guardarContenido(req: Request, env: Entorno, pedir: typeof
   if (texto.length > MAX_CUERPO) return json({ ok: false, error: 'grande' }, 413);
   let c: Contenido;
   try { c = sanearContenido(JSON.parse(texto)); } catch { return json({ ok: false, error: 'formato' }, 400); }
-  c.actualizado = Date.now();
-  c.por = s;
   try {
+    const [b] = await redis(env, [['GET', CLAVE_BORRADOR]], pedir);
+    const actual = leerJson(b.result);
+    if (actual && actual.actualizado !== c.actualizado) return json({ ok: false, error: 'conflicto', contenido: actual }, 409);
+    c.actualizado = Date.now();
+    c.por = s;
     await redis(env, [['SET', CLAVE_BORRADOR, JSON.stringify(c)]], pedir);
     return json({ ok: true, contenido: c });
   } catch (e) {
@@ -68,19 +75,25 @@ export async function guardarContenido(req: Request, env: Entorno, pedir: typeof
   }
 }
 
-/** POST /api/publicar → el borrador pasa a ser la versión publicada y se reconstruye la web. */
 function mismoContenido(a: Contenido, b: Contenido): boolean {
   const sin = ({ actualizado: _a, por: _p, ...resto }: Contenido) => JSON.stringify(resto);
   return sin(a) === sin(b);
 }
 
+/**
+ * POST /api/publicar { actualizado } → el borrador pasa a ser la versión publicada y se reconstruye la web.
+ * Si el borrador guardado no es el que la persona tiene en pantalla, responde 409 y no publica.
+ */
 export async function publicarContenido(req: Request, env: Entorno, pedir: typeof fetch = fetch): Promise<Response> {
   const s = await exigirSesion(req, env, true);
   if (s instanceof Response) return s;
+  let visto: unknown;
+  try { visto = (JSON.parse(await req.text()) as { actualizado?: unknown } | null)?.actualizado; } catch { /* sin cuerpo */ }
   try {
     const [b, p] = await redis(env, [['GET', CLAVE_BORRADOR], ['GET', CLAVE_PUBLICADO]], pedir);
     let c = leerJson(b.result);
     if (!c) return json({ ok: false, error: 'sin-borrador' }, 409);
+    if (typeof visto === 'number' && visto !== c.actualizado) return json({ ok: false, error: 'conflicto' }, 409);
     const anterior = leerJson(p.result);
     // Publicar sin cambios vuelve a actualizar la web, pero no crea otra versión en el historial.
     const sinCambios = !!anterior && mismoContenido(anterior, c);

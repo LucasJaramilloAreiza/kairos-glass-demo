@@ -2,7 +2,8 @@
 // - Lee la versión publicada en Upstash Redis y la escribe en src/content/contenido.json.
 // - Baja las fotos subidas a public/imagenes/panel/<id>-<ancho>.webp.
 // - Sin variables de Upstash (local, pruebas, CI) no hace nada y se usan los valores de sitio.ts.
-// - Si Redis falla, el build sigue con lo que haya: nunca rompe la publicación.
+// - Si Redis falla tras 3 intentos, el build se detiene y queda en línea la versión anterior. Seguir
+//   con los textos de fábrica borraría de la web lo publicado (también el WhatsApp).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -18,14 +19,20 @@ if (!url || !token || env.CONTENIDO_LOCAL === '1') {
   process.exit(0);
 }
 
-async function redis(comandos) {
-  const r = await fetch(`${url}/pipeline`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(comandos),
-  });
-  if (!r.ok) throw new Error(`redis ${r.status}`);
-  return r.json();
+async function redis(comandos, intento = 1) {
+  try {
+    const r = await fetch(`${url}/pipeline`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(comandos),
+    });
+    if (!r.ok) throw new Error(`redis ${r.status}`);
+    return await r.json();
+  } catch (e) {
+    if (intento >= 3) throw e;
+    await new Promise((f) => setTimeout(f, intento * 1000));
+    return redis(comandos, intento + 1);
+  }
 }
 
 try {
@@ -54,5 +61,6 @@ try {
   writeFileSync(JSON_SALIDA, JSON.stringify(contenido, null, 2) + '\n');
   console.log(`[contenido] publicado del ${new Date(contenido.actualizado ?? 0).toISOString()} · ${fotos.length - faltan.size} fotos.`);
 } catch (e) {
-  console.warn(`[contenido] no se pudo leer lo publicado (${e.message}). Se usa contenido.json tal como está.`);
+  console.error(`[contenido] no se pudo leer lo publicado (${e.message}). Se detiene el build: la web sigue como estaba.`);
+  process.exit(1);
 }

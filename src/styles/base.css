@@ -555,7 +555,7 @@ h1, h2, h3 { font-family: var(--f-titulo); letter-spacing: -0.02em; }
 .ico { flex: none; }
 .lado-num { margin-left: auto; min-width: 1.6rem; padding: .1rem .4rem; border-radius: 99px; font-size: .72rem; font-weight: 600; text-align: center;
   background: var(--superficie-2); border: 1px solid var(--borde); font-variant-numeric: tabular-nums; }
-.lado-pie { margin-top: auto; display: grid; gap: .7rem; padding: .9rem .4rem 0; border-top: 1px solid var(--borde); }
+.lado-pie { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; padding: .9rem .4rem 0; border-top: 1px solid var(--borde); }
 .lado-fila { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .lado-pie .admin-cuenta { display: flex; gap: .5rem; }
 .lado-pie .admin-cuenta > span.texto-suave { flex: 1; min-width: 0; max-width: none; font-size: .8rem; }

@@ -218,7 +218,11 @@ test('editor del panel: valida el WhatsApp y guarda el borrador (modo local)', a
   await wa.fill('3001');
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
   await expect(page.locator('.editor-aviso')).toContainText('10 dígitos del celular');
-  await wa.fill('300 000 0002');
+  // Pegar el número completo, como se copia de WhatsApp, no lo corta.
+  await wa.fill('');
+  await wa.focus();
+  await page.evaluate(() => document.execCommand('insertText', false, '+57 300 000 0002'));
+  await expect(wa).toHaveValue('573000000002');
   await page.getByRole('link', { name: 'Portada' }).click();
   await page.getByLabel('Palabra destacada').fill('a su medida');
   await page.getByRole('button', { name: 'Guardar borrador' }).click();

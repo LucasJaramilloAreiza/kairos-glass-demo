@@ -93,6 +93,22 @@ describe('API del editor', () => {
     expect((await guardarContenido(await pedido('/api/contenido', { method: 'PUT', headers: { ...JSON_H, origin: 'https://malo.test' }, body: '{}' }), env, f.pedir)).status).toBe(403);
     expect((await guardarContenido(await pedido('/api/contenido', { method: 'PUT', headers: { origin: BASE }, body: '{}' }), env, f.pedir)).status).toBe(415);
   });
+  it('dos personas a la vez: no pisa ni publica el borrador de otra sin avisar', async () => {
+    const f = falso();
+    const poner = async (cuerpo: object) => guardarContenido(await pedido('/api/contenido', { method: 'PUT', headers: JSON_H, body: JSON.stringify(cuerpo) }), env, f.pedir);
+    const { contenido: c1 } = await (await poner({ portada: { texto: 'Primero' } })).json() as { contenido: { actualizado: number } };
+    // Quien abrió el panel antes de ese guardado recibe el borrador actual y no lo reemplaza.
+    const r = await poner({ portada: { texto: 'Viejo' } });
+    expect(r.status).toBe(409);
+    expect(await r.json()).toMatchObject({ error: 'conflicto', contenido: { portada: { texto: 'Primero' } } });
+    expect(JSON.parse(f.datos.get(CLAVE_BORRADOR)!).portada.texto).toBe('Primero');
+    const publicar = async (actualizado: number) => publicarContenido(await pedido('/api/publicar', { method: 'POST', headers: JSON_H, body: JSON.stringify({ actualizado }) }), env, f.pedir);
+    expect((await publicar(c1.actualizado - 1)).status).toBe(409);
+    expect(f.hooks).toHaveLength(0);
+    expect((await publicar(c1.actualizado)).status).toBe(200);
+    // Con la marca del borrador actual sí lo reemplaza.
+    expect((await poner({ actualizado: c1.actualizado, portada: { texto: 'Segundo' } })).status).toBe(200);
+  });
   it('guarda el borrador y al publicar lo copia y llama al hook', async () => {
     const f = falso();
     const r = await guardarContenido(await pedido('/api/contenido', { method: 'PUT', headers: JSON_H, body: JSON.stringify({ portada: { texto: 'Nuevo' } }) }), env, f.pedir);
