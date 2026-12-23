@@ -459,8 +459,9 @@ h1, h2, h3 { font-family: var(--f-titulo); letter-spacing: -0.02em; }
 }
 @keyframes latido { 0% { box-shadow: 0 0 0 0 rgb(62 207 142 / .55); } 70% { box-shadow: 0 0 0 8px rgb(62 207 142 / 0); } 100% { box-shadow: 0 0 0 0 rgb(62 207 142 / 0); } }
 
-/* Rendimiento: lo que queda bajo el primer pantallazo no se pinta (ni carga sus fotos) hasta acercarse. */
-#servicios, #como-trabajamos, #confianza, .cierre, #cobertura, #preguntas { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+/* Rendimiento: lo que queda bajo el primer pantallazo no se pinta (ni carga sus fotos) hasta acercarse.
+   Al ir a una sección (#contacto) se apaga: con el alto estimado, el navegador se pasaba de largo. */
+:root:not(:has(:target)) :is(#servicios, #como-trabajamos, #confianza, .cierre, #cobertura, #preguntas) { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 
 /* Cabecera en celulares angostos: que quepan marca, tema y menú sin desbordar. */
 @media (max-width: 419px) {

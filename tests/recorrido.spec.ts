@@ -59,6 +59,16 @@ test('prueba de aceptación: «Cotizar una división» en Soacha muestra el mens
   await expect(page.locator('input[type="tel"]')).toHaveCount(0);
 });
 
+test('el menú llega al inicio de cada sección en el primer clic', async ({ page, isMobile }) => {
+  for (const [texto, id] of [['Servicios', 'servicios'], ['Proceso', 'como-trabajamos'], ['Cobertura', 'cobertura'], ['Contacto', 'contacto']]) {
+    await page.goto('/');
+    if (isMobile) await page.locator('.boton-menu').click();
+    await page.locator(isMobile ? '#menu-movil li a' : '.nav-escritorio a', { hasText: texto }).click();
+    // 80 px: el alto que reserva la cabecera fija (scroll-padding-top).
+    await expect.poll(() => page.evaluate((i) => Math.round(document.getElementById(i)!.getBoundingClientRect().top), id), { message: texto }).toBe(80);
+  }
+});
+
 test('tocar una zona del mapa abre el formulario con esa zona y conserva el servicio', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Cotizar ventanas' }).click();

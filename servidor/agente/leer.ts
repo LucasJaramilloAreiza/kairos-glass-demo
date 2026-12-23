@@ -7,7 +7,17 @@ import type { Intencion, Lectura } from './tipos.js';
 
 export const plano = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 
-const LOCALIDADES = /\b(usaquen|chapinero|santa ?fe|san cristobal|usme|tunjuelito|bosa|kennedy|fontibon|engativa|suba|barrios unidos|teusaquillo|martires|antonio narino|puente aranda|candelaria|rafael uribe|ciudad bolivar|cedritos|modelia|salitre|colina campestre|niza|chico|rosales)\b/;
+const LOCALIDADES = /\b(usaquen|chapinero|santa ?fe|san cristobal|usme|tunjuelito|bosa|kennedy|fontibon|engativa|barrios unidos|teusaquillo|martires|antonio narino|puente aranda|candelaria|rafael uribe|ciudad bolivar|cedritos|modelia|salitre|colina campestre|niza|rosales)\b/;
+/** «chico» también es un tamaño y «suba», un verbo: solo cuentan como barrio si el texto lo deja claro. */
+const LUGAR_CLARO = /\b(?:en|barrio|sector|localidad(?: de)?|parque)\s+(?:el\s+)?(chico|suba)\b|\b(chico (?:norte|reservado))\b|(?:^|,\s*)(suba)\s*(?:$|,)/;
+
+/** Barrio o localidad de Bogotá que menciona el texto, o undefined. */
+export function localidadEn(texto: string): string | undefined {
+  const t = plano(texto);
+  const claro = t.match(LUGAR_CLARO);
+  return t.match(LOCALIDADES)?.[0] ?? claro?.[1] ?? claro?.[2] ?? claro?.[3] ?? (/chicó(?!\p{L})/iu.test(texto.normalize('NFC')) ? 'chico' : undefined);
+}
+
 const FUERA = ['Madrid', 'Facatativá', 'Tabio', 'Tocancipá', 'Gachancipá', 'Fusagasugá', 'Girardot', 'Subachoque', 'El Rosal', 'Sibaté', 'Guasca', 'Guatavita', 'Nemocón', 'Cogua', 'La Mesa', 'Anapoima', 'Villeta', 'Melgar', 'Silvania', 'Ubaté', 'Medellín', 'Cali', 'Barranquilla', 'Cartagena', 'Villavicencio', 'Tunja', 'Ibagué', 'Bucaramanga', 'Pereira', 'Manizales'];
 
 /** Servicios que menciona, en el orden en que aparecen. «ducha» o «baño» solos cuentan si no hay otro más claro. */
@@ -80,12 +90,12 @@ export function leerConReglas(texto: string): Lectura {
   const zonas = sitio.zonas.map((z) => ({ id: z.id, i: t.search(new RegExp(`\\b${plano(z.nombre)}\\b`)) })).filter((z) => z.i >= 0);
   // «No es en Chía, es en Cota»: vale la última que menciona.
   if (zonas.length) r.zona = zonas.sort((a, b) => b.i - a.i)[0].id;
-  else if (LOCALIDADES.test(t)) r.zona = 'bogota';
+  else if (localidadEn(texto)) r.zona = 'bogota';
   else r.zonaOtra = FUERA.find((m) => new RegExp(`\\b(en|a|de|hasta) ${plano(m)}\\b|^${plano(m)}$`).test(t));
 
   const lugar = texto.match(/\b(?:barrio|sector|conjunto|edificio|vereda|centro comercial)\s+[^,.;\n]{2,60}/i)?.[0]
     ?? texto.match(/\b(?:calle|cll?|carrera|cra|kra?|kr|diagonal|dg|transversal|tv|avenida|av)\.?\s*\d+[^,.;\n]{0,50}/i)?.[0]
-    ?? t.match(LOCALIDADES)?.[0];
+    ?? localidadEn(texto);
   if (lugar) r.lugar = lugar.trim();
   const nombre = texto.match(/\b(?:[Ss]oy|[Mm]e llamo|[Mm]i nombre es)\s+([A-ZÁÉÍÓÚÑ][\p{L}]+(?:\s[A-ZÁÉÍÓÚÑ][\p{L}]+)?)/u)?.[1];
   if (nombre) r.nombre = nombre;
