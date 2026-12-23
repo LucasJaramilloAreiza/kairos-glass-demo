@@ -46,7 +46,7 @@ export function redactarMensaje(d: DatosCotizacion = {}): string {
 
 /** «573001234567» → «300 123 4567», como se lee en Colombia. Lo demás queda igual. */
 export function telefonoLegible(n: string): string {
-  return n.replace(/^57(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3');
+  return n.replace(/^57(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3').replace(/^1(\d{3})(\d{3})(\d{4})$/, '+1 $1 $2 $3');
 }
 
 /** Enlace wa.me. Sin texto, abre el chat vacío. No guarda nada en un servidor. */

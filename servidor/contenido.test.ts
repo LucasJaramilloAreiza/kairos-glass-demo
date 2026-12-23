@@ -54,6 +54,9 @@ describe('sanearContenido', () => {
   it('acepta el WhatsApp colombiano con 57', () => {
     expect(sanearContenido({ contacto: { whatsapp: '+57 300 123 4567' } }).contacto?.whatsapp).toBe('573001234567');
     expect(sanearContenido({ contacto: { whatsapp: '300 123 4567' } }).contacto?.whatsapp).toBe('573001234567');
+    // Número de prueba de Meta (Estados Unidos). Uno incompleto se sigue descartando.
+    expect(sanearContenido({ contacto: { whatsapp: '+1 555 000 0001' } }).contacto?.whatsapp).toBe('15550000001');
+    expect(sanearContenido({ contacto: { whatsapp: '1 555 000' } }).contacto).toBeUndefined();
     const pasos = sanearContenido({ pasos: [{ titulo: 'Hola', texto: '' }, {}, {}, {}] }).pasos;
     expect(pasos?.[0]).toEqual({ titulo: 'Hola', texto: '' });
     expect(combinar({ version: 1, pasos }).pasos[0].texto).toBe(sitioBase.pasos[0].texto);

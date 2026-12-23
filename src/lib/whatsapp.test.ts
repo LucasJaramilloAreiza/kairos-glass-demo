@@ -7,6 +7,7 @@ describe('enlaceWhatsApp', () => {
   });
   it('muestra el celular como se lee en Colombia y no toca los marcadores', () => {
     expect(telefonoLegible('573000000002')).toBe('300 000 0002');
+    expect(telefonoLegible('15550000001')).toBe('+1 555 000 0001');
     expect(telefonoLegible('POR-DEFINIR-WHATSAPP')).toBe('POR-DEFINIR-WHATSAPP');
   });
   it('codifica el texto', () => {

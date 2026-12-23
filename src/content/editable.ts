@@ -85,9 +85,10 @@ function texto(x: unknown, max: number): string | undefined {
   return t ? t.slice(0, max) : undefined;
 }
 
-/** WhatsApp en formato internacional sin «+»: 57 y 10 dígitos para Colombia. Vacío = sin cambio. */
+/** WhatsApp en formato internacional sin «+»: 57 y 10 dígitos para Colombia.
+ * También 1 y 10 dígitos: los números de prueba que da Meta son de Estados Unidos. Vacío = sin cambio. */
 export function whatsappValido(x: string): boolean {
-  return /^57[0-9]{10}$/.test(x);
+  return /^(57|1)[0-9]{10}$/.test(x);
 }
 
 /** Acepta «300 123 4567», «+57 300…» o «573001234567» y devuelve solo dígitos con el 57 delante. */
