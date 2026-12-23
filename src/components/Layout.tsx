@@ -42,9 +42,9 @@ export default function Layout() {
     const alScroll = () => setArriba(scrollY < 24);
     addEventListener('scroll', alScroll, { passive: true });
     alScroll();
-    // El botón fijo se esconde mientras se ve el CTA de la portada o el formulario (allí tapaba campos).
+    // El botón fijo se esconde mientras se ve el CTA de la portada o del servicio, o el formulario (allí tapaba texto y campos).
     const vistos = new Set<Element>();
-    const vigilados = [document.querySelector('.hero .ctas'), document.querySelector('#contacto')].filter(Boolean) as Element[];
+    const vigilados = [document.querySelector('.hero .ctas'), document.querySelector('.servicio-cab .servicio-acc'), document.querySelector('#contacto')].filter(Boolean) as Element[];
     const io = new IntersectionObserver((es) => {
       es.forEach((e) => (e.isIntersecting ? vistos.add(e.target) : vistos.delete(e.target)));
       setFlotante(vistos.size === 0);

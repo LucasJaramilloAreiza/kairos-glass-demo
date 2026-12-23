@@ -151,7 +151,8 @@ h1, h2, h3 { font-family: var(--f-titulo); letter-spacing: -0.02em; }
 .mas-datos > summary::-webkit-details-marker { display: none; }
 .mas-datos > summary::before { content: '+'; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid currentColor; font-size: .95rem; line-height: 1; }
 .mas-datos[open] > summary::before { content: '–'; }
-.mas-datos[open] { display: grid; gap: 1rem; }
+/* Con margen y no con grid + gap: los navegadores actuales envuelven el contenido de <details> y el gap no llega a los campos. */
+.mas-datos > summary ~ * { margin-top: 1rem; }
 
 .tarjeta-txt { display: flex; flex-direction: column; gap: .4rem; padding: 1.1rem 1.2rem 1.25rem; }
 .tarjeta-txt > :last-child:is(a, button) { margin-top: auto; align-self: flex-start; }
@@ -181,7 +182,7 @@ h1, h2, h3 { font-family: var(--f-titulo); letter-spacing: -0.02em; }
 .cierre-txt { padding: clamp(2rem, 5vw, 3.5rem); max-width: 34rem; }
 .cierre h2 { font-size: var(--fs-2); line-height: 1.1; font-weight: 600; margin: .6rem 0 .9rem; text-wrap: balance; }
 .cierre p:not(.eti) { color: var(--texto-suave); margin: 0 0 1.5rem; }
-@media (max-width: 759px) { .cierre { align-items: end; min-height: 30rem; } .cierre-escena { opacity: .55; } }
+@media (max-width: 759px) { .cierre { min-height: 0; } .cierre-escena { display: none; } }
 
 /* Cobertura: croquis */
 .cobertura { display: grid; gap: clamp(2rem, 5vw, 4rem); align-items: start; }
@@ -283,7 +284,7 @@ h1, h2, h3 { font-family: var(--f-titulo); letter-spacing: -0.02em; }
 
 /* WhatsApp fijo: aparece cuando el CTA de la portada sale de pantalla, para no competir con él. */
 .wa-flotante { position: fixed; right: 1rem; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 25; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--vidrio); color: var(--tinta-btn); box-shadow: 0 10px 30px -8px rgb(var(--vidrio-rgb) / .6);
+  background: var(--btn-fondo); color: var(--btn-tinta); box-shadow: 0 10px 30px -8px rgb(var(--vidrio-rgb) / .6);
   opacity: 0; transform: translateY(12px) scale(.9); pointer-events: none; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .wa-flotante.visible { opacity: 1; transform: none; pointer-events: auto; }
 .wa-flotante.visible:hover { transform: scale(1.06); }
