@@ -2,11 +2,12 @@
    Paleta AZUL (pedido de Nicolás en la reunión del 19/12/2026): azul noche, aluminio y un acento de
    vidrio azul cielo. Se ajusta al logo de Kairos cuando llegue.
    Dos temas: oscuro (grafito) y claro (hielo). Por defecto sigue al sistema; el visitante puede fijarlo.
-   Contraste AA verificado con scripts/contraste.mjs. */
+   Contraste AA verificado con scripts/contraste.mjs.
+   Tipografías de la guía de marca (22/12/2026): Montserrat en títulos e Inter en texto (OFL, servidas desde /fuentes). */
 @font-face {
-  font-family: 'Sora';
-  src: url('/fuentes/sora-latin-wght-normal.woff2') format('woff2');
-  font-weight: 100 800;
+  font-family: 'Montserrat';
+  src: url('/fuentes/montserrat-latin-wght-normal.woff2') format('woff2');
+  font-weight: 400 800;
   font-display: swap;
 }
 @font-face {
@@ -29,13 +30,15 @@
   --tinta-btn: #08111d;
 
   /* Tipografía */
-  --f-titulo: 'Sora', system-ui, sans-serif;
+  --f-titulo: 'Montserrat', system-ui, sans-serif;
   --f-texto: 'Inter', system-ui, sans-serif;
   --fs-0: clamp(0.94rem, 0.9rem + 0.18vw, 1.06rem);
   --fs-1: clamp(1.02rem, 0.98rem + 0.25vw, 1.18rem);
   --fs-2: clamp(1.75rem, 1.3rem + 1.7vw, 2.75rem);
   /* Título de portada: ~68 px en escritorio (retro del 16/12). */
-  --fs-3: clamp(2.35rem, 1.5rem + 3.4vw, 4.25rem);
+  --fs-3: clamp(2.4rem, 1.4rem + 4vw, 5rem);
+  /* Aire vertical entre secciones, uno solo para toda la web. */
+  --sec: clamp(4rem, 8vw, 7rem);
 
   /* Forma */
   --radio-s: 10px;
@@ -67,6 +70,8 @@
   --cabecera: rgb(8 17 29 / 0.72);
   --mapa-texto: var(--aluminio-300);
   --halo: rgb(var(--vidrio-rgb) / 0.25);
+  --btn-fondo: var(--vidrio);
+  --btn-tinta: var(--tinta-btn);
   color-scheme: dark;
 }
 
@@ -80,13 +85,16 @@
   --texto-suave: #44556b;
   --acento: #74bdf2;
   --acento-texto: #0a5aa6;
-  --borde: rgb(10 22 38 / 0.11);
-  --borde-fuerte: rgb(10 22 38 / 0.24);
+  --borde: rgb(10 22 38 / 0.14);
+  --borde-fuerte: rgb(10 22 38 / 0.26);
   --sombra: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 24px 48px -30px rgb(16 40 72 / 0.35);
   --error: #a3271a;
   --cabecera: rgb(242 246 251 / 0.78);
   --mapa-texto: #3a4b62;
   --halo: rgb(10 90 166 / 0.18);
+  /* En claro el botón principal va en azul profundo: el celeste se veía pastel. */
+  --btn-fondo: #0a5aa6;
+  --btn-tinta: #f1f6fc;
   color-scheme: light;
 }
 
@@ -96,6 +104,6 @@
     --fondo: #f2f6fb; --fondo-2: #e5edf7; --superficie: rgb(255 255 255 / 0.82); --superficie-2: rgb(255 255 255 / 0.55);
     --campo: #ffffff; --texto: #0a1626; --texto-suave: #44556b; --acento-texto: #0a5aa6;
     --borde: rgb(10 22 38 / 0.11); --borde-fuerte: rgb(10 22 38 / 0.24); --error: #a3271a; --cabecera: rgb(242 246 251 / 0.78);
-    --mapa-texto: #3a4b62; --halo: rgb(10 90 166 / 0.18); color-scheme: light;
+    --mapa-texto: #3a4b62; --halo: rgb(10 90 166 / 0.18); --btn-fondo: #0a5aa6; --btn-tinta: #f1f6fc; color-scheme: light;
   }
 }

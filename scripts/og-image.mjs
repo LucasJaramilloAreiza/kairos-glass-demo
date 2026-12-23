@@ -10,7 +10,7 @@ const fuente = (f) => `data:font/woff2;base64,${readFileSync(resolve('public/fue
 const SALIDA = 'public/og/kairos-glass-1200x630.jpg';
 
 const html = `<!doctype html><html lang="es-CO"><head><meta charset="utf-8"><style>
-@font-face { font-family: Sora; src: url(${fuente('sora-latin-wght-normal.woff2')}) format('woff2'); font-weight: 100 800; }
+@font-face { font-family: Montserrat; src: url(${fuente('montserrat-latin-wght-normal.woff2')}) format('woff2'); font-weight: 400 800; }
 @font-face { font-family: Inter; src: url(${fuente('inter-latin-wght-normal.woff2')}) format('woff2'); font-weight: 100 900; }
 * { box-sizing: border-box; margin: 0; }
 body { width: 1200px; height: 630px; overflow: hidden; background: #08111d; color: #f1f6fc; font-family: Inter, sans-serif; position: relative; }
@@ -25,10 +25,10 @@ body { width: 1200px; height: 630px; overflow: hidden; background: #08111d; colo
 .p3 { width: 170px; height: 260px; right: 205px; top: 300px; transform: rotate(-1deg); border-color: rgb(116 189 242 / .45); }
 .perfil { position: absolute; left: 72px; top: 72px; bottom: 72px; width: 4px; border-radius: 2px; background: linear-gradient(#74bdf2, rgb(116 189 242 / .1)); }
 .txt { position: absolute; left: 110px; top: 92px; width: 640px; }
-.marca { font: 600 34px/1 Sora; letter-spacing: -.02em; display: flex; align-items: center; gap: 14px; }
+.marca { font: 600 34px/1 Montserrat; letter-spacing: -.02em; display: flex; align-items: center; gap: 14px; }
 .marca b { font-weight: 700; color: #74bdf2; }
 .logo { width: 46px; height: 46px; }
-h1 { font: 600 66px/1.04 Sora; letter-spacing: -.035em; margin-top: 74px; }
+h1 { font: 600 66px/1.04 Montserrat; letter-spacing: -.035em; margin-top: 74px; }
 h1 em { font-style: normal; color: #74bdf2; }
 p { margin-top: 26px; font-size: 27px; line-height: 1.35; color: #b6c4d6; }
 .pie { position: absolute; left: 110px; bottom: 82px; display: flex; gap: 14px; font: 600 22px/1 Inter; }

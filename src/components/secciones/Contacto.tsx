@@ -144,7 +144,7 @@ export default function Contacto() {
   return (
     <section ref={seccion} className="bloque contacto" id="contacto" aria-labelledby="contacto-titulo">
       <div className="contacto-cab">
-        <p className="eti" data-aparecer>Cotización</p>
+        <p className="eti" data-aparecer><span className="eti-num">06</span>Cotización</p>
         <h2 id="contacto-titulo" data-aparecer>Cuéntenos su proyecto</h2>
         <p className="texto-suave" data-aparecer>
           Solo necesitamos el servicio y el municipio de la obra. Lo demás es opcional y lo puede contar por WhatsApp.

@@ -5,7 +5,12 @@
  * Por confirmar con Nicolás qué opciones ofrece Kairos Glass en cada servicio.
  */
 
-export interface Tipo { nombre: string; texto: string }
+export interface Tipo {
+  nombre: string;
+  texto: string;
+  /** Clave del esquema lineal (src/components/EsquemaTipo.tsx). Sin clave, se deduce del nombre. */
+  esquema?: string;
+}
 export interface Especificacion { dato: string; valor: string }
 export interface PreguntaServicio { p: string; r: string }
 
@@ -28,10 +33,10 @@ export const detalleServicios: Record<string, DetalleServicio> = {
     descripcion: 'Divisiones de baño en vidrio templado a la medida en Bogotá y la Sabana: corredizas, batientes y fijas. Cotice por WhatsApp.',
     entrada: 'Cerramos la ducha con vidrio templado a la medida del espacio. Elija el tipo de apertura, el acabado del vidrio y el color de los herrajes.',
     tipos: [
-      { nombre: 'Corrediza', texto: 'Una o dos hojas que se deslizan sobre un riel. Ahorra espacio en baños pequeños.' },
-      { nombre: 'Batiente', texto: 'Puerta que abre hacia afuera con bisagras de vidrio a pared o a panel fijo.' },
-      { nombre: 'Panel fijo', texto: 'Un solo vidrio sin puerta, tipo walk-in. Limpio y sin rieles.' },
-      { nombre: 'En esquina', texto: 'Dos lados de vidrio para duchas en esquina, con puerta corrediza o batiente.' },
+      { nombre: 'Corrediza', texto: 'Una o dos hojas que se deslizan sobre un riel. Ahorra espacio en baños pequeños.', esquema: 'corrediza' },
+      { nombre: 'Batiente', texto: 'Puerta que abre hacia afuera con bisagras de vidrio a pared o a panel fijo.', esquema: 'batiente' },
+      { nombre: 'Panel fijo', texto: 'Un solo vidrio sin puerta, tipo walk-in. Limpio y sin rieles.', esquema: 'panel-fijo' },
+      { nombre: 'En esquina', texto: 'Dos lados de vidrio para duchas en esquina, con puerta corrediza o batiente.', esquema: 'esquina' },
     ],
     especificaciones: [
       { dato: 'Vidrio', valor: 'Templado de seguridad' },
@@ -53,10 +58,10 @@ export const detalleServicios: Record<string, DetalleServicio> = {
     descripcion: 'Ventanas en aluminio a la medida en Bogotá y la Sabana: corredizas, proyectantes y fijas, con vidrio sencillo o doble. Cotice por WhatsApp.',
     entrada: 'Fabricamos ventanas nuevas y cambiamos las existentes por aluminio. Usted elige el sistema de apertura, el color del perfil y el tipo de vidrio.',
     tipos: [
-      { nombre: 'Corrediza', texto: 'Hojas que se deslizan en horizontal. La más común en apartamentos.' },
-      { nombre: 'Proyectante', texto: 'Abre hacia afuera desde la parte de arriba. Ventila aunque llueva.' },
-      { nombre: 'Batiente', texto: 'Abre como una puerta, hacia adentro o hacia afuera.' },
-      { nombre: 'Fija', texto: 'No abre. Para dar luz en vanos grandes o combinada con hojas móviles.' },
+      { nombre: 'Corrediza', texto: 'Hojas que se deslizan en horizontal. La más común en apartamentos.', esquema: 'corrediza-ventana' },
+      { nombre: 'Proyectante', texto: 'Abre hacia afuera desde la parte de arriba. Ventila aunque llueva.', esquema: 'proyectante' },
+      { nombre: 'Batiente', texto: 'Abre como una puerta, hacia adentro o hacia afuera.', esquema: 'ventana-batiente' },
+      { nombre: 'Fija', texto: 'No abre. Para dar luz en vanos grandes o combinada con hojas móviles.', esquema: 'fija' },
     ],
     especificaciones: [
       { dato: 'Perfilería', valor: 'Aluminio en sistemas de línea comercial y de alta gama' },
@@ -78,10 +83,10 @@ export const detalleServicios: Record<string, DetalleServicio> = {
     descripcion: 'Fachadas de vidrio, frentes de local, puertas y divisiones de oficina en vidrio templado y aluminio en Bogotá y la Sabana.',
     entrada: 'Frentes de local, puertas de vidrio y divisiones de oficina que dejan pasar la luz. Combinamos vidrio templado o laminado con perfilería de aluminio.',
     tipos: [
-      { nombre: 'Frente de local', texto: 'Vitrina y puerta de acceso en vidrio, con o sin perfil a la vista.' },
-      { nombre: 'Puerta de vidrio templado', texto: 'Puerta en vidrio con pivotes o bisagras de piso, tirador y cerradura.' },
-      { nombre: 'División de oficina', texto: 'Separa espacios sin perder luz. Puede llevar vinilo para dar privacidad.' },
-      { nombre: 'Fachada en vidrio', texto: 'Cerramiento de vidrio sobre estructura de aluminio para edificios y casas.' },
+      { nombre: 'Frente de local', texto: 'Vitrina y puerta de acceso en vidrio, con o sin perfil a la vista.', esquema: 'frente-local' },
+      { nombre: 'Puerta de vidrio templado', texto: 'Puerta en vidrio con pivotes o bisagras de piso, tirador y cerradura.', esquema: 'puerta-pivote' },
+      { nombre: 'División de oficina', texto: 'Separa espacios sin perder luz. Puede llevar vinilo para dar privacidad.', esquema: 'division-oficina' },
+      { nombre: 'Fachada en vidrio', texto: 'Cerramiento de vidrio sobre estructura de aluminio para edificios y casas.', esquema: 'fachada' },
     ],
     especificaciones: [
       { dato: 'Vidrio', valor: 'Templado o laminado de seguridad' },
@@ -103,10 +108,10 @@ export const detalleServicios: Record<string, DetalleServicio> = {
     descripcion: 'Espejos a la medida para baño, sala, gimnasio y habitación: biselados, con luz LED o con marco. Bogotá y la Sabana. Cotice por WhatsApp.',
     entrada: 'Cortamos espejos a la medida exacta del espacio. Elija la forma, el tipo de borde y si quiere luz o marco.',
     tipos: [
-      { nombre: 'Espejo de baño', texto: 'Sobre el lavamanos, a la medida del mueble, con o sin luz.' },
-      { nombre: 'Pared completa', texto: 'Para gimnasios, salones de baile o para ampliar visualmente un espacio.' },
-      { nombre: 'Con luz LED', texto: 'Luz integrada detrás o alrededor del espejo.' },
-      { nombre: 'Decorativo', texto: 'Formas redondas, ovaladas u orgánicas, con o sin marco.' },
+      { nombre: 'Espejo de baño', texto: 'Sobre el lavamanos, a la medida del mueble, con o sin luz.', esquema: 'espejo-bano' },
+      { nombre: 'Pared completa', texto: 'Para gimnasios, salones de baile o para ampliar visualmente un espacio.', esquema: 'pared-espejo' },
+      { nombre: 'Con luz LED', texto: 'Luz integrada detrás o alrededor del espejo.', esquema: 'espejo-led' },
+      { nombre: 'Decorativo', texto: 'Formas redondas, ovaladas u orgánicas, con o sin marco.', esquema: 'espejo-redondo' },
     ],
     especificaciones: [
       { dato: 'Material', valor: 'Espejo de plata o aluminio' },
@@ -128,10 +133,10 @@ export const detalleServicios: Record<string, DetalleServicio> = {
     descripcion: 'Barandas y pasamanos en vidrio templado o laminado para escaleras, balcones y terrazas en Bogotá y la Sabana. Cotice por WhatsApp.',
     entrada: 'Barandas de vidrio para escaleras, balcones y mezanines. Protegen sin tapar la vista y se adaptan a cada tramo.',
     tipos: [
-      { nombre: 'Con botones o puntos', texto: 'El vidrio se sujeta con botones de acero a la losa o al lateral de la escalera.' },
-      { nombre: 'Con perfil en U', texto: 'El vidrio entra en un perfil continuo en el piso. Se ve limpio, sin postes.' },
-      { nombre: 'Con postes', texto: 'Postes de acero o aluminio que sostienen el vidrio con pinzas.' },
-      { nombre: 'Con pasamanos', texto: 'Cualquiera de las anteriores con un pasamanos superior en acero o madera.' },
+      { nombre: 'Con botones o puntos', texto: 'El vidrio se sujeta con botones de acero a la losa o al lateral de la escalera.', esquema: 'baranda-botones' },
+      { nombre: 'Con perfil en U', texto: 'El vidrio entra en un perfil continuo en el piso. Se ve limpio, sin postes.', esquema: 'baranda-perfil-u' },
+      { nombre: 'Con postes', texto: 'Postes de acero o aluminio que sostienen el vidrio con pinzas.', esquema: 'baranda-postes' },
+      { nombre: 'Con pasamanos', texto: 'Cualquiera de las anteriores con un pasamanos superior en acero o madera.', esquema: 'baranda-pasamanos' },
     ],
     especificaciones: [
       { dato: 'Vidrio', valor: 'Templado y laminado de seguridad' },
@@ -153,10 +158,10 @@ export const detalleServicios: Record<string, DetalleServicio> = {
     descripcion: 'Techos y cubiertas en vidrio para patios, terrazas, pérgolas y accesos en Bogotá y la Sabana. Cotice por WhatsApp.',
     entrada: 'Cubrimos patios, terrazas y accesos para usarlos llueva o haga sol, sin perder la luz natural.',
     tipos: [
-      { nombre: 'Cubierta de patio', texto: 'Techo de vidrio sobre estructura para patios interiores y zonas de ropas.' },
-      { nombre: 'Terraza o pérgola', texto: 'Vidrio sobre pérgola de aluminio o madera para terrazas.' },
-      { nombre: 'Marquesina', texto: 'Alero de vidrio sobre puertas y accesos.' },
-      { nombre: 'Claraboya', texto: 'Vidrio en una abertura del techo para entrar luz.' },
+      { nombre: 'Cubierta de patio', texto: 'Techo de vidrio sobre estructura para patios interiores y zonas de ropas.', esquema: 'cubierta-patio' },
+      { nombre: 'Terraza o pérgola', texto: 'Vidrio sobre pérgola de aluminio o madera para terrazas.', esquema: 'pergola' },
+      { nombre: 'Marquesina', texto: 'Alero de vidrio sobre puertas y accesos.', esquema: 'marquesina' },
+      { nombre: 'Claraboya', texto: 'Vidrio en una abertura del techo para entrar luz.', esquema: 'claraboya' },
     ],
     especificaciones: [
       { dato: 'Vidrio', valor: 'Laminado o templado laminado de seguridad' },

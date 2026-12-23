@@ -7,7 +7,7 @@ export default function Servicios() {
     <section className="bloque" id="servicios" aria-labelledby="servicios-titulo">
       <div className="bloque-cab">
         <div>
-          <p className="eti" data-aparecer>Servicios</p>
+          <p className="eti" data-aparecer><span className="eti-num">01</span>Servicios</p>
           <h2 id="servicios-titulo" data-aparecer>¿Qué quiere cotizar?</h2>
         </div>
         <p className="texto-suave bloque-nota" data-aparecer>
@@ -15,7 +15,7 @@ export default function Servicios() {
         </p>
       </div>
       <ul className="tarjetas" data-stagger="70">
-        {sitio.servicios.map((s) => (
+        {sitio.servicios.map((s, i) => (
           <li key={s.id} className="tarjeta foco">
             {s.fotos.length ? (
               <Carrusel fotos={s.fotos} titulo={s.titulo} sizes="(min-width: 1000px) 31vw, (min-width: 640px) 46vw, 76vw" />
@@ -25,9 +25,11 @@ export default function Servicios() {
               </div>
             )}
             <div className="tarjeta-txt">
-              <h3>{s.titulo}</h3>
+              <p className="tarjeta-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</p>
+              {/* Toda la tarjeta lleva a la página del servicio; «Cotizar» queda encima como acción directa. */}
+              <h3><a className="tarjeta-enlace" href={`/servicios/${s.id}/`}>{s.titulo}</a></h3>
               <p>{s.resumen}</p>
-              <a className="enlace-detalle" href={`/servicios/${s.id}/`}>Ver tipos y especificaciones</a>
+              <span className="enlace-detalle" aria-hidden="true">Ver tipos y especificaciones</span>
               <a
                 className="enlace-cta"
                 href="#contacto"

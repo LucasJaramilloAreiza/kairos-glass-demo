@@ -98,10 +98,14 @@ test('tema: sigue al sistema y se puede fijar a mano', async ({ browser }) => {
   const p = await ctx.newPage();
   await p.goto('/');
   await expect(p.locator('html')).toHaveAttribute('data-tema', 'claro');
+  // En celular el selector de tema vive dentro del menú.
+  const menu = p.getByRole('button', { name: 'Menú' });
+  if (await menu.isVisible()) await menu.click();
   await p.getByRole('radio', { name: 'Tema oscuro' }).click();
   await expect(p.locator('html')).toHaveAttribute('data-tema', 'oscuro');
   await p.reload();
   await expect(p.locator('html')).toHaveAttribute('data-tema', 'oscuro');
+  if (await menu.isVisible()) await menu.click();
   await p.getByRole('radio', { name: 'Tema del sistema' }).click();
   await expect(p.locator('html')).toHaveAttribute('data-tema', 'claro');
   await ctx.close();
@@ -266,7 +270,7 @@ test('panel por secciones: cambiar de sección no borra lo que no se ha guardado
 
 test('página de servicio: especificaciones y botón que llega al formulario con el servicio elegido', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.tarjeta').first().getByRole('link', { name: 'Ver tipos y especificaciones' }).click();
+  await page.locator('.tarjeta').first().getByRole('link', { name: 'Divisiones de baño' }).click();
   await expect(page).toHaveURL(/\/servicios\/banos\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Divisiones de baño');
   await expect(page.locator('.ficha')).toContainText('Templado de seguridad');

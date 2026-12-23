@@ -15,7 +15,7 @@ export default function Cobertura() {
   return (
     <section className="bloque cobertura" id="cobertura" aria-labelledby="cobertura-titulo">
       <div className="cobertura-txt">
-        <p className="eti" data-aparecer>Cobertura</p>
+        <p className="eti" data-aparecer><span className="eti-num">04</span>Cobertura</p>
         <h2 id="cobertura-titulo" data-aparecer>Bogotá y 10 municipios de la Sabana</h2>
         <p className="texto-suave" data-aparecer>Elija su zona y la llevamos al formulario.</p>
         <ul className="municipios" data-stagger="40">

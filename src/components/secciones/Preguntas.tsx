@@ -6,7 +6,7 @@ export default function Preguntas() {
   return (
     <section className="bloque preguntas" id="preguntas" aria-labelledby="preguntas-titulo">
       <div className="preguntas-cab">
-        <p className="eti" data-aparecer>Preguntas frecuentes</p>
+        <p className="eti" data-aparecer><span className="eti-num">05</span>Preguntas frecuentes</p>
         <h2 id="preguntas-titulo" data-aparecer>Lo que suelen preguntarnos antes de cotizar</h2>
         <p className="texto-suave" data-aparecer>¿Tiene otra duda? Escríbala en el formulario y la respondemos por WhatsApp.</p>
       </div>
