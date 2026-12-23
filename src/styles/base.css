@@ -579,7 +579,24 @@ h1, h2, h3 { font-family: var(--f-titulo); letter-spacing: -0.02em; }
 .admin-app .kpi p { display: flex; align-items: center; gap: .45rem; letter-spacing: .06em; }
 .admin-app .kpi p .ico { color: var(--acento-texto); }
 .admin-app .feed { max-height: none; overflow: visible; }
-.admin-app .feed li { grid-template-columns: 5.5rem 10.5rem 1fr auto; }
+.admin-app .feed { container-type: inline-size; }
+.admin-app .feed li { grid-template-columns: 5.5rem 10.5rem minmax(0, 1fr) auto; }
+/* En una tarjeta angosta («Lo último») el detalle baja a una segunda línea y nada se sale del borde. */
+@container (max-width: 36rem) {
+  .admin-app .feed li { grid-template-columns: 4.6rem minmax(0, 1fr) auto; gap: .1rem .75rem; }
+  .admin-app .feed .feed-d { grid-column: 2 / -1; grid-row: 2; }
+  .admin-app .feed .feed-d:empty { display: none; }
+  .admin-app .feed .feed-disp { grid-column: 3; grid-row: 1; }
+}
+.admin-app .embudo { container-type: inline-size; }
+@container (max-width: 30rem) {
+  .admin-app .embudo li { grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .75rem; }
+  .admin-app .embudo .barra { grid-column: 1 / -1; grid-row: 2; height: 10px; }
+}
+/* Resumen: el embudo y «Lo último» se reparten todo el ancho, sin una columna vacía al lado. */
+@media (min-width: 1000px) {
+  .admin-app .admin-grid:has(#t-embudo) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .admin-app .editor-barra { top: 0; margin: -.25rem 0 .25rem; border: 1px solid var(--borde); box-shadow: 0 12px 30px -20px rgb(0 0 0 / .6); }
 
 /* Editor: pendientes con anillo, ayuda en pasos y vista previa de la portada */
